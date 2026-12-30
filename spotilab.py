@@ -44,8 +44,39 @@ def _merge_genres(
 
 
 class Spotilab:
-    def __init__(self):
-        self._client = SpotifyClient()
+    def __init__(self, *, library_write=False):
+        self._client = SpotifyClient(library_write=library_write)
+
+    def maintain(self):
+        from recordings import apply_cleanup, catalog_choices, purge_noise, resolve
+
+        choices, review = resolve(self._lib)
+        planned = catalog_choices(self._client, self._lib, choices)
+        print(f"Duplicate groups: {len(planned)}, skipped: {len(review)}, "
+              f"new likes: {sum(c.new_like for c in planned)}, "
+              f"for Noise: {sum(c.noise for c in planned)}")
+        purge_noise(self._client)
+        if planned:
+            try:
+                apply_cleanup(self._client, self._lib, planned)
+            finally:
+                self.fetch_library(cache_only=False)
+            saved = set(self._lib.original_uri.fillna(self._lib.track_uri))
+            if any(c.keep not in saved or saved.intersection(c.remove) for c in planned):
+                raise RuntimeError("Spotify library did not match verified cleanup")
+
+    def start_batch(self):
+        from recordings import resolve
+        choices, review = resolve(self._lib)
+        print(f"Preferred saved recordings: {len(choices)}, for review: {len(review)}")
+        self._index = TrackIndex(self._lib, blocked=[code for codes, _ in review for code in codes.split(" / ")])
+        self._client.begin_batch(choices, self._index)
+        self._lib = self._lib.copy()
+        self._lib["genres"] = self._lib.apply(
+            lambda row: _merge_genres(row["name"], row["genres"],
+                                      row["genres_artist1"], row["album_genres"]), axis=1
+        ) if not self._lib.empty else None
+        self._batch = True
 
     def full_refresh(self, playlists=()):
         self._lib = self._client.full_refresh(playlists)
@@ -69,7 +100,8 @@ class Spotilab:
                 )
             ]
         )
-        mask = TrackIndex(df).matches(df, uris)
+        index = getattr(self, "_index", None) or TrackIndex(df)
+        mask = index.matches(df, uris)
         df = df.loc[~mask]
         return df
 
@@ -83,7 +115,8 @@ class Spotilab:
                 for uri in self._client.playlist_identifiers(playlist_name)
             ]
         )
-        mask = TrackIndex(df).matches(df, uris)
+        index = getattr(self, "_index", None) or TrackIndex(df)
+        mask = index.matches(df, uris)
         df = df.loc[mask]
         return df
 
@@ -111,6 +144,7 @@ class Spotilab:
         update_cache: bool = False,
         exclude_playlists: list[str] | None = None,
         video_uris: set[str] | None = None,
+        description: str | None = None,
     ):
         new_tracks_df = self._lib if new_tracks_df is None else new_tracks_df
 
@@ -124,22 +158,24 @@ class Spotilab:
             excluding.append("Noise")
         new_tracks_df = self._exclude_playlists(new_tracks_df, excluding, update_cache)
 
-        new_tracks_df.loc[:, "genres"] = new_tracks_df.apply(
-            lambda row: _merge_genres(
-                row["name"], row["genres"], row["album_genres"], row["genres_artist1"]
-            ),
-            axis=1,
-        )
+        if not getattr(self, "_batch", False) and not new_tracks_df.empty:
+            new_tracks_df = new_tracks_df.copy()
+            new_tracks_df.loc[:, "genres"] = new_tracks_df.apply(
+                lambda row: _merge_genres(
+                    row["name"], row["genres"], row["album_genres"], row["genres_artist1"]
+                ),
+                axis=1,
+            )
         if include_genres is not None and len(include_genres) > 0:
             mask = new_tracks_df["genres"].apply(
                 lambda genres: _genre_in_list(genres, include_genres)
             )
-            new_tracks_df = new_tracks_df[mask]
+            new_tracks_df = new_tracks_df.loc[mask]
         if exclude_genres is not None and len(exclude_genres) > 0:
             mask = new_tracks_df["genres"].apply(
                 lambda genres: _genre_in_list(genres, exclude_genres)
             )
-            new_tracks_df = new_tracks_df[~mask]
+            new_tracks_df = new_tracks_df.loc[~mask]
 
         if released_between is not None:
             new_tracks_df = (
@@ -176,7 +212,7 @@ class Spotilab:
                     new_tracks_df["artist"].isin(artists)
                     | new_tracks_df["artist_1"].isin(artists)
                 ]
-        print(f" Excludng  {len(new_tracks_df)}: ", excluding)
+
 
         if albums is not None and len(albums) > 0:
             new_tracks_df = pd.concat(
@@ -222,6 +258,7 @@ class Spotilab:
             new_tracks_df=new_tracks_df,
             update_cache=update_cache,
             video_uris=video_uris,
+            description=description,
         )
 
     def fetch_track_uris(self, playlist_name: str, dirty_cache=False):

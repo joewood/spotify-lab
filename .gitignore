@@ -5,7 +5,6 @@ node_modules
 __pycache__
 jupyterhub_cookie_secret
 jupyterhub.sqlite
-run.sh
 /venv
 /.venv
 .cache
@@ -18,3 +17,8 @@ mcp.json
 update-pi.bat
 
 /spotify-videos.txt
+
+/.daily.lock
+/daily.log
+/library-reviews.md
+/review.log

@@ -1,0 +1,508 @@
+# Generated from Markdown. Edit the source rules.
+- name: Genreless
+  group: Recent music
+  description: The ones Spotify couldn't put a label on. Probably best to hit shuffle.
+  options:
+    genre:
+    - NONE
+- name: New In Review
+  group: Recent music
+  description: The last 13 days of discoveries. Catch them here before they graduate to Recently Added.
+  options:
+    added-after: T-13
+    exclude-noise: true
+- name: Recently Added
+  group: Recent music
+  description: The last six months of discoveries, once they've had their turn on New In Review.
+  options:
+    exclude:
+    - New In Review (A)
+    - Classical
+    exclude-noise: true
+    added-after: T-6M
+- name: Good Year
+  group: Recent music
+  description: A rolling year of new releases, all the way from yesterday back to this time last year.
+  options:
+    released-after: T-365
+- name: Movies
+  group: Genres
+  description: Opening titles, closing credits and the bits that made me stay in my seat.
+  options:
+    genre:
+    - orchestral soundtrack
+    - soundtrack
+    - scorecore
+    - theme
+    - british soundtrack
+    - classic soundtrack
+- name: Guitarra Clasica
+  group: Genres
+  description: Classical guitar, Spanish and Latin American favourites, with a little tango in the mix.
+  options:
+    genre:
+    - tango
+    - guitarra clasica
+    - choral
+    - classical guitar
+    - spanish classical
+    - symfonicky orchestr
+    exclude:
+    - Movies (A)
+    artist:
+    - José Méndez
+    - Christina Sandsengen
+- name: Classical Music
+  group: Genres
+  description: From chamber-sized conversations to the full orchestra. A place for symphonies, opera and the odd overture.
+  options:
+    genre:
+    - orchestra
+    - orchestral
+    - symphony
+    - post-romantic era
+    - classical
+    - opera
+    - baroque
+    exclude:
+    - Movies (A)
+    - Guitarra Clasica (A)
+    - Shaken And Stirred
+- name: Neo Mellow
+  group: Genres
+  description: Easygoing singer-songwriters for a slow start or a long drive home.
+  options:
+    genre:
+    - neo mellow
+    - singer songwriter
+    - uk singer songwriter
+- name: Trance
+  group: Genres
+  description: Trance, rave and electronica, with a standing invitation for Röyksopp.
+  options:
+    genre:
+    - trance
+    - rave
+    - dance
+    - electronica
+    artist:
+    - Röyksopp
+- name: British Jazz
+  group: Genres
+  description: British jazz takes the scenic route through trip hop, downtempo and late-night electronics.
+  options:
+    genre:
+    - trip hop
+    - downtempo
+    - neo-synthpop
+    - new tribe
+    - indietronica
+    - british jazz
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: Folky
+  group: Genres
+  description: Acoustic guitars, close harmonies and stories from both sides of the Irish Sea.
+  options:
+    genre:
+    - british folk
+    - folk
+    - chamber pop
+    - irish folk
+- name: Singer Songwriter
+  group: Genres
+  description: A good tune and a story worth hearing, with a soft spot for British songwriters.
+  options:
+    genre:
+    - british singer-songwriter
+    - singer-songwriter
+- name: First Wave
+  group: Genres
+  description: New wave and New Romantics. Sharp suits, sharper synths and a very good fringe.
+  options:
+    genre:
+    - new wave
+    - new romantic
+    - permanent wave
+- name: Brit-Pop
+  group: Genres
+  description: From the clubs of Madchester to the great Britpop singalong.
+  options:
+    genre:
+    - britpop
+    - madchester
+- name: New Rock
+  group: Genres
+  description: Guitars turned up, starting in 2010 and running right up to the present.
+  options:
+    genre:
+    - rock
+    released-after: '2010-01-01'
+- name: Big Band
+  group: Genres
+  description: Standards, swing and vocal jazz for an evening with the best table in the house.
+  options:
+    genre:
+    - adult standards
+    - vocal jazz
+- name: New Mix Takes
+  group: Genres
+  description: The past year's releases after the film scores, classical music and Spanish guitar have gone to their own playlists.
+  options:
+    released-after: T-365
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: 1960s
+  group: Decades
+  description: The sixties and a few earlier arrivals. A head start on the decade playlists.
+  options:
+    released-before: '1970-01-01'
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: 1970s
+  group: Decades
+  description: The seventies, one record at a time. Plenty of room for a long instrumental break.
+  options:
+    released-after: '1970-01-01'
+    released-before: '1980-01-01'
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: 1980s
+  group: Decades
+  description: The eighties as I remember them, plus the records I wish I'd heard the first time around.
+  options:
+    released-after: '1980-01-01'
+    released-before: '1990-01-01'
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: 1990s
+  group: Decades
+  description: The nineties, when a great mixtape still meant getting the end of side A just right.
+  options:
+    released-after: '1990-01-01'
+    released-before: '2000-01-01'
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: 2000s
+  group: Decades
+  description: The first decade of the new millennium, from the CD wallet to the iPod.
+  options:
+    released-after: '2000-01-01'
+    released-before: '2010-01-01'
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: 2010s
+  group: Decades
+  description: Ten years of favourites from the 2010s. The decade the record collection moved into a pocket.
+  options:
+    released-after: '2010-01-01'
+    released-before: '2020-01-01'
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: 2020s
+  group: Decades
+  description: The twenties so far. Still collecting, still changing my mind about the best year.
+  options:
+    released-after: '2020-01-01'
+    released-before: '2030-01-01'
+    exclude:
+    - Guitarra Clasica (A)
+    - Classical Music (A)
+    - Movies (A)
+- name: Radiohead
+  group: Artists
+  description: Radiohead and the roads out of Oxford, via Thom Yorke, Jonny Greenwood, The Smile and Modeselektor.
+  options:
+    artist:
+    - Radiohead
+    - Thom Yorke
+    - Jonny Greenwood
+    - Modeselektor
+    - The Smile
+    track:
+    - Faust Arp
+    - Fake Plastic Trees
+    - Idioteque
+    - Exit Music
+    - Everything in Its Right Place
+    - True Love Waits
+    - Exit Music (For A Film)
+    - Weird Fishes
+- name: Tangerine Dream
+  group: Artists
+  description: Long sequences, slow changes and a view of the stars. Tangerine Dream for the journey home.
+  options:
+    artist:
+    - Tangerine Dream
+- name: Massive Attack
+  group: Artists
+  description: Bristol basslines, voices in the half-light and the unmistakable sound of Massive Attack.
+  options:
+    artist:
+    - Massive Attack
+- name: Duran Duran
+  group: Artists
+  description: Duran Duran on the dance floor, with a detour into Arcadia.
+  options:
+    artist:
+    - Duran Duran
+    - Arcadia
+- name: Doves
+  group: Artists
+  description: Big skies, big choruses and a little Manchester rain. My Doves collection.
+  options:
+    artist:
+    - Doves
+- name: Michael Jackson
+  group: Artists
+  description: A family affair with Michael, Janet, The Jacksons and The Jackson 5.
+  options:
+    artist:
+    - Michael Jackson
+    - Janet Jackson
+    - The Jacksons
+    - The Jackson 5
+- name: Pet Shop Boys & Erasure
+  group: Artists
+  description: Two great synth-pop duos sharing a dance floor, with room for Electronic.
+  options:
+    artist:
+    - Pet Shop Boys
+    - Tennant
+    - Lowe
+    - Erasure
+    - Electronic
+- name: Laura Marling
+  group: Artists
+  description: Laura Marling's songs reward a second listen. And a third.
+  options:
+    artist:
+    - Laura Marling
+- name: Tears For Fears
+  group: Artists
+  description: Roland Orzabal and Curt Smith, together and apart. Big choruses with plenty going on underneath.
+  options:
+    artist:
+    - Tears For Fears
+    - Roland Orzabal
+    - Curt Smith
+- name: Beatles
+  group: Artists
+  description: The four Beatles, their solo years, Wings and a little help from George Martin.
+  options:
+    artist:
+    - The Beatles
+    - Paul McCartney
+    - John Lennon
+    - Ringo Starr
+    - George Harrison
+    - Wings
+    - George Martin
+    album:
+    - Across The Universe
+    - Instant Karma
+    - Abbey Road
+    - Beatles
+    track:
+    - Hard Day
+    - Got to Get You Into My Life
+    - Dear Prudence
+    - Strawberry Fields
+    - Maybe I'm Amazed
+    - Golden Slumbers
+    - Here Comes the Sun
+    - A Day in the Life
+- name: Queen & Bowie
+  group: Artists
+  description: Freddie Mercury and David Bowie share the bill. Queen bring the harmonies.
+  options:
+    artist:
+    - Queen
+    - Freddie Mercury
+    - David Bowie
+- name: Genesis
+  group: Artists
+  description: Genesis and the solo paths of Peter Gabriel and Phil Collins.
+  options:
+    artist:
+    - Phil Collins
+    - Genesis
+    - Peter Gabriel
+- name: Sade & Corinne
+  group: Artists
+  description: Sade and Corinne Bailey Rae for the hour when the lights go down and the conversation gets quieter.
+  options:
+    artist:
+    - Sade
+    - Corinne Bailey Rae
+- name: Depeche Mode
+  group: Artists
+  description: From bright early synths to the darker end of the dance floor with Depeche Mode.
+  options:
+    artist:
+    - Depeche Mode
+- name: Madonna
+  group: Artists
+  description: Madonna through the years. A different sound for practically every trip to the dance floor.
+  options:
+    artist:
+    - Madonna
+- name: Ludovico Einaudi
+  group: Artists
+  description: A little space between the notes. Piano and strings from Ludovico Einaudi.
+  options:
+    artist:
+    - Ludovico Einaudi
+- name: Blur vs Oasis
+  group: Artists
+  description: The Britpop rivalry continues into the solo years, with Beady Eye, High Flying Birds and Gorillaz joining in.
+  options:
+    artist:
+    - Oasis
+    - Noel Gallagher
+    - Liam Gallagher
+    - Beady Eye
+    - Noel Gallagher's High Flying Birds
+    - Blur
+    - Gorillaz
+- name: Alison Moyet
+  group: Artists
+  description: That voice, from the synths of Yazoo to Alison Moyet's solo records.
+  options:
+    artist:
+    - Alison Moyet
+    - Yazoo
+- name: Pink Floyd
+  group: Artists
+  description: Headphones on, lights low. A wander through the Pink Floyd collection.
+  options:
+    artist:
+    - Pink Floyd
+- name: Bubble Grunge 2
+  group: Artists
+  description: Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.
+  options:
+    artist:
+    - Wolf Alice
+    - English Teacher
+    - Wet Leg
+    - CMAT
+    - The Last Dinner Party
+    - Suki Waterhouse
+- name: December
+  group: Holidays
+  description: The whole December collection, from the first hint of winter to the last of the Christmas songs.
+  options:
+    include:
+    - December Songs
+    - Holiday Songs
+    include-holidays: true
+- name: December Classical
+  group: Holidays
+  description: Winter music for strings, voices and orchestra, with a little classical guitar by the fire.
+  options:
+    include:
+    - December Songs
+    - Holiday Songs
+    genre:
+    - orchestra
+    - orchestral
+    - symphony
+    - post-romantic era
+    - classical
+    - orchestral soundtrack
+    - soundtrack
+    - guitarra clasica
+    - british modern classical
+    - german romanticism
+    - string quartet
+    - russian romanticism
+    - ukrainian classical
+    - classical guitar
+    include-holidays: true
+- name: December This Year
+  group: Holidays
+  description: New to my December collection in the last 370 days, however old the recording.
+  options:
+    include:
+    - December Songs
+    - Holiday Songs
+    added-after: T-370
+    include-holidays: true
+    exclude-noise: true
+- name: December New
+  group: Holidays
+  description: Recent additions to the holiday songbook, released within the past 900 days.
+  options:
+    include:
+    - December Songs
+    - Holiday Songs
+    released-after: T-900
+    include-holidays: true
+    exclude-noise: true
+- name: December Classics
+  group: Holidays
+  description: Christmas and winter favourites released before 1990, with the orchestral selections kept for December Classical.
+  options:
+    include:
+    - December Songs
+    - Holiday Songs
+    released-before: '1990-01-01'
+    exclude:
+    - December Classical (A)
+    include-holidays: true
+- name: December Pop
+  group: Holidays
+  description: The pop side of December, with the classical pieces and Christmas variations set aside.
+  options:
+    include:
+    - December Songs
+    - Holiday Songs
+    exclude:
+    - December Classical (A)
+    - Variations on a Christmas Theme
+    include-holidays: true
+- name: December New Pop
+  group: Holidays
+  description: The latest two Christmas seasons and a little change. December pop released in the last 740 days.
+  options:
+    released-after: T-740
+    include:
+    - December Songs
+    - Holiday Songs
+    exclude:
+    - December Classical (A)
+    - Variations on a Christmas Theme
+    include-holidays: true
+    exclude-noise: true
+- name: Christmas Orphans
+  group: Holidays
+  description: The Christmas songs that slipped through the cracks of my other festive mixes. Every one deserves a home.
+  options:
+    include:
+    - December Songs
+    - Holiday Songs
+    exclude:
+    - Christmas Blanket
+    - Gen Xmas 🎄
+    - Variations on a Christmas Theme
+    - Modern Indie Christmas
+    - Christmas Classics
+    - December Chill
+    include-holidays: true

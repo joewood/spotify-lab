@@ -1,9 +1,10 @@
 import argparse
 import re
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
+import pandas as pd
 
 from spotilab import Spotilab
 
@@ -20,6 +21,18 @@ feature_list = [
     #     "tempo",
     "duration_ms",
 ]
+
+def parse_date(value: str, now: datetime | None = None) -> datetime:
+    months = re.fullmatch(r"T-([0-9]+)M", value)
+    if months:
+        # Spotify saved timestamps are UTC. DateOffset clamps to the last
+        # day of the destination month when the original day doesn't exist.
+        reference = now or datetime.now(timezone.utc).replace(tzinfo=None)
+        return (reference - pd.DateOffset(months=int(months[1]))).to_pydatetime()
+    if value.startswith("T-"):
+        return (now or datetime.now()) - timedelta(days=int(value[2:]))
+    return datetime.strptime(value, "%Y-%m-%d")
+
 
 def read_video_tracks(path):
     """Accept one Spotify track URL, URI or bare ID per line."""
@@ -38,6 +51,54 @@ def read_video_tracks(path):
     if not tracks:
         raise ValueError(f"No video tracks in {path}")
     return tracks
+
+
+def run_playlist(spot, args, parser):
+    video_uris = None
+    if args.video_only:
+        try:
+            video_uris = read_video_tracks(args.video_file)
+        except (OSError, ValueError) as error:
+            parser.error(f"{error}. See README for the video badge helper.")
+    print(f"Updating playlist {args.name}...")
+    new_tracks_df = spot._lib
+    # print the number of rows in new_tracks_df
+    released_between = (
+        None
+        if (args.released_before is None and args.released_after is None)
+        else (args.released_after, args.released_before)
+    )
+    for feature in feature_list:
+        if args.__dict__["min_" + feature] is not None:
+            new_tracks_df = new_tracks_df.loc[
+                new_tracks_df[feature] >= args.__dict__["min_" + feature]
+            ]
+        if args.__dict__["max_" + feature] is not None:
+            new_tracks_df = new_tracks_df.loc[
+                new_tracks_df[feature] <= args.__dict__["max_" + feature]
+            ]
+    spot.update_playlist(
+        args.name + " (A)",
+        description=getattr(args, "description", None),
+        new_tracks_df=new_tracks_df,
+        limit=args.limit,
+        video_uris=video_uris,
+        update_cache=args.update_cache,
+        include_genres=args.genre,
+        artists=args.artist,
+        # artists_like=args.artist_like,
+        sort_key=args.sort,
+        tracks=args.track,
+        albums=args.album,
+        exclude_noise=args.exclude_noise,
+        exclude_holiday=not args.include_holidays,
+        sort_ascending=args.sort_ascending,
+        exclude_playlists=args.exclude,
+        exclude_genres=args.exclude_genre,
+        include_playlists=args.include,
+        released_between=released_between,
+        added_after=args.added_after,
+    )
 
 
 if __name__ == "__main__":
@@ -64,6 +125,10 @@ if __name__ == "__main__":
     parser_duplicates = subparsers.add_parser(
         "duplicates",
         help="Scan for duplicates in the music library. Do this once before executing other commands.",
+    )
+    parser_duplicates.add_argument(
+        "--ambiguous", action="store_true",
+        help="List skipped recordings, reasons and saved IDs from the local cache only",
     )
     parser_duplicates.set_defaults(subcommand="duplicates")
 
@@ -165,16 +230,6 @@ if __name__ == "__main__":
             help=f"The maximum value for the {feature} feature",
         )
 
-    def parse_date(iso_date_or_relative: str) -> datetime:
-        return (
-            (
-                datetime.now()
-                - timedelta(days=int(iso_date_or_relative.replace("T-", "")))
-            )
-            if iso_date_or_relative.startswith("T-")
-            else datetime.strptime(iso_date_or_relative, "%Y-%m-%d")
-        )
-
     parser_update_playlist.add_argument(
         "--released-after",
         type=parse_date,
@@ -191,7 +246,7 @@ if __name__ == "__main__":
         "--added-after",
         type=parse_date,
         default=None,
-        help='The library added date (YYYY-MM-DD) or relative date in the form "T-14" (for 2 weeks ago), after which tracks should be included in the playlist',
+        help='The library added date (YYYY-MM-DD) or relative date such as T-14 (days) or T-6M (calendar months), after which tracks should be included in the playlist',
     )
 
     # add a repeating argument for "artist" that is stored into a string list
@@ -212,9 +267,58 @@ if __name__ == "__main__":
     )
     parser_show_library_summary.set_defaults(subcommand="show_library_summary")
 
+    generate = subparsers.add_parser("generate", help="Compile Markdown to YAML offline")
+    generate.set_defaults(subcommand="batch", compile_only=True, yaml=None, group=None)
+    generate.add_argument("--source", type=Path, default=Path("run.md"))
+    generate.add_argument("--output", type=Path, default=Path("run.yaml"))
+
+    maintain = subparsers.add_parser(
+        "maintain", aliases=["maintenance"],
+        help="Run Spotify library maintenance and sync playlists from reviewed YAML",
+    )
+    maintain.set_defaults(subcommand="batch", compile_only=False, maintain=True, cached=False)
+    maintain.add_argument("--yaml", type=Path, default=Path("run.yaml"))
+    maintain.add_argument("--full", action="store_true", help="Rebuild the library cache")
+    maintain.add_argument("--group", help="Limit playlist sync to one group after library maintenance")
+
+    batch = subparsers.add_parser("batch", help="Sync playlists from YAML or validate offline")
+    batch.set_defaults(subcommand="batch")
+    inputs = batch.add_mutually_exclusive_group()
+    inputs.add_argument("--source", type=Path, help="Markdown input for --compile-only")
+    inputs.add_argument("--yaml", type=Path, help="Run a previously compiled YAML plan")
+    batch.add_argument("--output", type=Path, default=Path("run.yaml"))
+    batch.add_argument("--group", help="Run only the named Markdown section")
+    batch.add_argument("--maintain", action="store_true",
+                       help="Expire old Noise entries and replace duplicate likes before syncing")
+    mode = batch.add_mutually_exclusive_group()
+    mode.add_argument("--compile-only", action="store_true", help="Validate offline and exit")
+    mode.add_argument("--cached", action="store_true", help="Reuse the saved library")
+    mode.add_argument("--full", action="store_true", help="Rebuild the cache once before running")
+
+    cleanup = subparsers.add_parser("clean-library", help="Review duplicate likes by recording")
+    cleanup.set_defaults(subcommand="clean_library")
+    cleanup.add_argument("--apply", action="store_true",
+                         help="Remove verified extra likes after backing up saved IDs")
+
+    review = subparsers.add_parser("review", help="Summarize saved music from local caches")
+    review.set_defaults(subcommand="review")
+    review.add_argument("--yaml", type=Path, default=Path("run.yaml"))
+    review.add_argument("--codex", action="store_true", help="Send the digest to Codex for a read-only review")
+
     args = parser.parse_args()
 
-    if args.subcommand == "update_cache":
+    if args.subcommand == "review":
+        from library_review import digest, review_with_codex
+        from spotidf import CONFIG_ROOT
+        try:
+            summary = digest(Path(CONFIG_ROOT), args.yaml)
+        except FileNotFoundError as error:
+            parser.error(str(error))
+        if args.codex:
+            review_with_codex(summary)
+        else:
+            print(summary)
+    elif args.subcommand == "update_cache":
         # code to update cache
         print("Updating cache...")
         spot = Spotilab()
@@ -227,6 +331,33 @@ if __name__ == "__main__":
                 spot.fetch_track_uris(playlist_name, dirty_cache=True)
         print("Complete")
         exit(0)
+
+    elif args.subcommand == "clean_library":
+        from recordings import apply_cleanup, catalog_choices, resolve
+        from spotidf import SpotifyClient
+        client = SpotifyClient(library_write=args.apply)
+        library = client.fetch_library_dataframe(cache_only=False)
+        choices, review = resolve(library)
+        choices = catalog_choices(client, library, choices)
+        for code, label in review:
+            print(f"Review only: {code} {label}")
+        for choice in choices:
+            print(f"{choice.label}: keep {choice.keep}, remove {', '.join(choice.remove)}")
+        print(f"{len(choices)} confirmed groups, {len(review)} skipped, "
+              f"{sum(c.new_like for c in choices)} new likes, {sum(c.noise for c in choices)} for Noise")
+        if args.apply and choices:
+            try:
+                apply_cleanup(client, library, choices)
+            finally:
+                client.fetch_library_dataframe(cache_only=False)
+
+    elif args.subcommand == "duplicates" and args.ambiguous:
+        from spotidf import CONFIG_ROOT
+        from recordings import report_ambiguous
+        cache = Path(CONFIG_ROOT) / "mytracks.parquet"
+        if not cache.is_file():
+            parser.error("No track cache found. Run update-cache first.")
+        report_ambiguous(pd.read_parquet(cache))
 
     elif args.subcommand == "duplicates":
         print("Scanning library for duplicates...")
@@ -255,51 +386,31 @@ if __name__ == "__main__":
         exit(0)
 
     elif args.subcommand == "update_playlist":
-        video_uris = None
-        if args.video_only:
-            try:
-                video_uris = read_video_tracks(args.video_file)
-            except (OSError, ValueError) as error:
-                parser.error(f"{error}. See README for the video badge helper.")
-        print(f"Updating playlist {args.name}...")
         spot = Spotilab()
-        new_tracks_df = spot.fetch_library(cache_only=True)
-        # print the number of rows in new_tracks_df
-        released_between = (
-            None
-            if (args.released_before is None and args.released_after is None)
-            else (args.released_after, args.released_before)
-        )
-        for feature in feature_list:
-            if args.__dict__["min_" + feature] is not None:
-                new_tracks_df = new_tracks_df.loc[
-                    new_tracks_df[feature] >= args.__dict__["min_" + feature]
-                ]
-            if args.__dict__["max_" + feature] is not None:
-                new_tracks_df = new_tracks_df.loc[
-                    new_tracks_df[feature] <= args.__dict__["max_" + feature]
-                ]
-        spot.update_playlist(
-            args.name + " (A)",
-            new_tracks_df=new_tracks_df,
-            limit=args.limit,
-            video_uris=video_uris,
-            update_cache=args.update_cache,
-            include_genres=args.genre,
-            artists=args.artist,
-            # artists_like=args.artist_like,
-            sort_key=args.sort,
-            tracks=args.track,
-            albums=args.album,
-            exclude_noise=args.exclude_noise,
-            exclude_holiday=not args.include_holidays,
-            sort_ascending=args.sort_ascending,
-            exclude_playlists=args.exclude,
-            exclude_genres=args.exclude_genre,
-            include_playlists=args.include,
-            released_between=released_between,
-            added_after=args.added_after,
-        )
+        spot.fetch_library(cache_only=True)
+        run_playlist(spot, args, parser)
+
+    elif args.subcommand == "batch":
+        from batch import load_plan
+        commands = load_plan(args, parser)
+        print(f"Validated {len(commands)} playlists")
+        if args.compile_only and not args.yaml:
+            print(f"Generated {args.output} for review")
+        if not args.compile_only:
+            if args.maintain and args.cached:
+                parser.error("--maintain requires a fresh library")
+            spot = Spotilab(library_write=args.maintain)
+            if args.full:
+                spot.full_refresh()
+            else:
+                spot.fetch_library(cache_only=args.cached)
+            if args.maintain:
+                spot.maintain()
+            spot.start_batch()
+            for number, command in enumerate(commands, 1):
+                print(f"[{number}/{len(commands)}]", end=" ", flush=True)
+                run_playlist(spot, command, parser)
+            print(f"Completed {len(commands)} playlists")
 
     elif args.subcommand == "show_track_info":
         # code to show track information

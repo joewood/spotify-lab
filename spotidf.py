@@ -108,14 +108,20 @@ def _original_uri(track):
 class TrackIndex:
     """Join playable URIs, saved originals and recording codes transitively."""
 
-    def __init__(self, *frames):
+    def __init__(self, *frames, blocked=()):
+        self.blocked = set(blocked)
         self.parents = {}
+        self.extend(*frames)
+
+    def extend(self, *frames):
         for frame in frames:
             for row in frame.itertuples(index=False):
                 uri = _identifier(row.track_uri)
                 if not uri:
                     continue
                 code = _identifier(getattr(row, "isrc", None)).upper()
+                if code in self.blocked:
+                    code = ""
                 original = _identifier(getattr(row, "original_uri", None))
                 self.parents.setdefault(uri, uri)
                 for alias in (original, "isrc:" + code if code else ""):
@@ -132,8 +138,14 @@ class TrackIndex:
         return frame["track_uri"].map(self.key).isin({self.key(i) for i in identifiers})
 
 
-def playlist_changes(lib, target, existing, dedupe=True, video_uris=None):
-    index = TrackIndex(lib, target, existing)
+def playlist_changes(lib, target, existing, dedupe=True, video_uris=None, library_index=None, preferred_uris=()):
+    if library_index is None:
+        index = TrackIndex(lib, target, existing)
+    else:
+        # Playlist-specific links must not contaminate subsequent comparisons.
+        index = copy(library_index)
+        index.parents = library_index.parents.copy()
+        index.extend(existing)
     wanted = {}
     for uri in target["track_uri"]:
         if _identifier(uri):
@@ -152,7 +164,12 @@ def playlist_changes(lib, target, existing, dedupe=True, video_uris=None):
                     )
                 remove.append(original or row.track_uri)
                 continue
-            stored.setdefault(index.key(row.track_uri), []).append(original or row.track_uri)
+            key = index.key(row.track_uri)
+            if (video_uris is None and wanted.get(key) in preferred_uris
+                    and wanted[key] not in (row.track_uri, original)):
+                remove.append(original or row.track_uri)
+                continue
+            stored.setdefault(key, []).append(original or row.track_uri)
 
     for key, uris in stored.items():
         if key not in wanted:
@@ -171,7 +188,7 @@ def playlist_changes(lib, target, existing, dedupe=True, video_uris=None):
 
 
 class SpotifyClient:
-    def __init__(self) -> None:
+    def __init__(self, *, library_write=False) -> None:
         self.logger = logging.getLogger("spotidf.spotify_client")
         os.makedirs(CONFIG_ROOT, exist_ok=True)
 
@@ -184,7 +201,7 @@ class SpotifyClient:
         self.auth_manager = SpotifyPKCE(
             client_id=client_id,
             redirect_uri=redirect_uri,
-            scope=" ".join(scope),
+            scope=" ".join([*scope, "user-library-modify"] if library_write else scope),
             cache_handler=cache_handler,
             open_browser=False,
         )
@@ -409,6 +426,8 @@ class SpotifyClient:
                     "album_id": track["album"]["id"],
                     "added_at": item["added_at"],
                     "popularity": track.get("popularity"),
+                    "explicit": track.get("explicit"),
+                    "is_playable": track.get("is_playable"),
                     "isrc": (track.get("external_ids") or {}).get("isrc"),
                     "original_id": (track.get("linked_from") or {}).get("id", None),
                     "original_uri": _original_uri(track),
@@ -732,9 +751,35 @@ class SpotifyClient:
             return set([])
         return set(tracks_df["track_uri"])
 
+    def begin_batch(self, choices, index):
+        self._batch_index = index
+        self._batch_members = {}
+        self._preferred = {uri: choice.playable for choice in choices for uri in choice.listings}
+
     def playlist_identifiers(self, playlist_name, dirty_cache=False):
+        members = getattr(self, "_batch_members", None)
+        if members is not None:
+            if playlist_name not in members:
+                tracks = self._fetch_playlist_tracks(playlist_name)
+                if tracks is None:
+                    raise ValueError(f"Missing source playlist {playlist_name}")
+                members[playlist_name] = set(TrackIndex(tracks).parents)
+            return members[playlist_name]
         tracks = self._fetch_playlist_tracks(playlist_name, dirty_cache)
         return set() if tracks is None else set(TrackIndex(tracks).parents)
+
+    def _fill_blank_description(self, playlist, description):
+        if not description or not description.strip():
+            return
+        if (playlist.get("description") or "").strip():
+            return
+        # Check again just before writing. An omitted field is not evidence of a blank.
+        details = self._spotify.playlist(playlist["id"], fields="description", market=MARKET)
+        if not details or "description" not in details or (details["description"] or "").strip():
+            return
+        self._spotify.playlist_change_details(playlist["id"], description=description.strip())
+        playlist["description"] = description.strip()
+        print(f"Filled blank description for {playlist['name']}")
 
     def update_playlist(
         self,
@@ -749,17 +794,32 @@ class SpotifyClient:
         playlist = self._fetch_named_playlist(playlist_name)
         if playlist is None:
             playlist = self._create_playlist(
-                name=playlist_name, description=description or f"Generated {playlist_name}"
+                name=playlist_name, description=description or ""
             )
+        elif description:
+            self._fill_blank_description(playlist, description)
         existing = self._fetch_playlist_tracks(playlist_name)
         if existing is None:
             raise RuntimeError(f"Cannot read playlist {playlist_name}")
-        remove, add = playlist_changes(lib, new_tracks_df, existing, dedupe, video_uris)
+        preferred = getattr(self, "_preferred", {})
+        if preferred and video_uris is None:
+            new_tracks_df = new_tracks_df.copy()
+            new_tracks_df["track_uri"] = new_tracks_df["track_uri"].replace(preferred)
+        direct = set(new_tracks_df.loc[new_tracks_df["original_uri"].isna(), "track_uri"]) if (
+            "original_uri" in new_tracks_df) else set()
+        remove, add = playlist_changes(
+            lib, new_tracks_df, existing, dedupe, video_uris,
+            getattr(self, "_batch_index", None), preferred_uris=direct | set(preferred.values())
+        )
         print(f"{playlist_name}: removing {len(remove)}, adding {len(add)}")
         if remove:
             self._delete_tracks(playlist["id"], remove)
         if add:
             self._add_tracks(playlist["id"], add)
-        if remove or add or update_cache:
+        if hasattr(self, "_batch_members"):
+            # Later rules need membership only. Spotify snapshots invalidate
+            # changed on-disk caches on the next run.
+            self._batch_members[playlist_name] = set(TrackIndex(new_tracks_df).parents)
+        elif remove or add or update_cache:
             self._fetch_playlist_tracks(playlist_name, dirty_cache=True)
         return new_tracks_df
