@@ -124,7 +124,8 @@ class TrackIndex:
                     code = ""
                 original = _identifier(getattr(row, "original_uri", None))
                 self.parents.setdefault(uri, uri)
-                for alias in (original, "isrc:" + code if code else ""):
+                linked = _identifier(getattr(row, "linked_uris", None)).split()
+                for alias in (original, "isrc:" + code if code else "", *linked):
                     if alias:
                         self.parents[self.key(alias)] = self.key(uri)
 
@@ -376,7 +377,7 @@ class SpotifyClient:
         return library
 
     def _get_library_tracks(self, cache_only=False):
-        from like_history import with_first_likes
+        from .like_history import with_first_likes
         # Set up the SpotifyOAuth object
         library = self.cache_dir / "mytracks.parquet"
         # Get the user's library tracks
@@ -761,8 +762,33 @@ class SpotifyClient:
         self._batch_members = {}
         self._preferred = {uri: choice.playable for choice in choices for uri in choice.listings}
 
+    def bucket_path(self, name):
+        from urllib.parse import quote
+        return self.cache_dir / "genres" / ("genre-bucket-" + quote(name, safe=" &-") + ".parquet")
+
+    def save_bucket(self, name, tracks):
+        from tempfile import NamedTemporaryFile
+        path = self.bucket_path(name)
+        path.parent.mkdir(exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+            tmp = Path(temp.name)
+        try:
+            tracks[["track_uri", "original_uri", "isrc"]].drop_duplicates().to_parquet(tmp, index=False)
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+        self._batch_members.pop("genre-bucket:" + name, None)
+
     def playlist_identifiers(self, playlist_name, dirty_cache=False):
         members = getattr(self, "_batch_members", None)
+        if playlist_name.startswith("genre-bucket:"):
+            if members is not None and playlist_name in members:
+                return members[playlist_name]
+            tracks = pd.read_parquet(self.bucket_path(playlist_name.removeprefix("genre-bucket:")))
+            identifiers = set(tracks.track_uri)
+            if members is not None:
+                members[playlist_name] = identifiers
+            return identifiers
         if members is not None:
             if playlist_name not in members:
                 tracks = self._fetch_playlist_tracks(playlist_name)

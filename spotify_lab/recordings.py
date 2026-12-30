@@ -73,16 +73,14 @@ def choose_winner(group: pd.DataFrame) -> tuple[str | None, str]:
             reasons.append("different titles")
             break
     if codes.nunique() > 1:
-        # Distinct ISRCs need a shared playable URI, even for identical titles.
-        connected = {group.track_uri.iloc[0]}
-        while True:
-            linked = set(codes[group.track_uri.isin(connected)])
-            expanded = connected | set(group.loc[codes.isin(linked), "track_uri"])
-            if expanded == connected:
-                break
-            connected = expanded
-        if len(connected) != group.track_uri.nunique():
+        from .spotidf import TrackIndex
+        index = TrackIndex(group.drop(columns=["original_uri"], errors="ignore"))
+        if group.track_uri.map(index.key).nunique() != 1:
             reasons.append("unlinked ISRCs")
+        if "linked_uris" in group and group.linked_uris.notna().any() and (
+            titles.nunique() != 1 or group.artist_id.nunique() != 1
+        ):
+            reasons.append("linked listings disagree on artist or title")
 
     scores = pd.to_numeric(group.get("popularity", pd.Series(index=group.index, dtype=float)), errors="coerce")
     leaders = scores.eq(scores.max()).fillna(False)
@@ -124,16 +122,15 @@ def choose_winner(group: pd.DataFrame) -> tuple[str | None, str]:
 
 def resolve(library):
     """Group liked IDs by recording code and Spotify's playable URI."""
-    from spotidf import TrackIndex
+    from .spotidf import TrackIndex
     choices = []
     review = []
     codes = library["isrc"].astype("string").str.strip().str.upper()
     stored = library["original_uri"].fillna(library["track_uri"])
     ambiguous = set(stored[stored.duplicated(keep=False)])
-    candidates = library.loc[
-        (codes.notna() & codes.duplicated(keep=False)) | library.track_uri.duplicated(keep=False)
-    ]
-    index = TrackIndex(candidates[["track_uri", "isrc"]])
+    index = TrackIndex(library.drop(columns=["original_uri"], errors="ignore"))
+    keys = library.track_uri.map(index.key)
+    candidates = library.loc[keys.duplicated(keep=False)]
     for _, group in candidates.groupby(candidates.track_uri.map(index.key)):
         ids = set(group.original_uri.fillna(group.track_uri))
         if len(ids) < 2:
@@ -159,8 +156,8 @@ def resolve(library):
 
 def catalog_choices(client, library, choices, now=None):
     """Expand each saved group with US releases, then use the same decision rule."""
-    from spotidf import MARKET
-    from like_history import like_dates
+    from .spotidf import MARKET
+    from .like_history import like_dates
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=14)
     planned = []
     saved = library.original_uri.fillna(library.track_uri)
@@ -273,6 +270,11 @@ def apply_cleanup(client, library, choices):
             api.current_user_saved_tracks_add([choice.keep])
             if api.current_user_saved_tracks_contains(uris) != [True] * len(uris):
                 raise RuntimeError(f"Could not verify new like for {choice.label}")
+        if "linked_uris" in library:
+            members = library.loc[library.track_uri.isin(choice.listings), "linked_uris"].dropna()
+            if not members.empty:
+                from .like_history import remember_links
+                remember_links(client.cache_dir, [choice.keep, *choice.listings])
         api.current_user_saved_tracks_delete(list(choice.remove))
         if api.current_user_saved_tracks_contains(uris) != [True] + [False] * len(choice.remove):
             raise RuntimeError(f"Could not verify {choice.label}. Check Liked Songs and {path}.")

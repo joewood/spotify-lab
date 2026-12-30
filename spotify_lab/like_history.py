@@ -6,10 +6,11 @@ from tempfile import NamedTemporaryFile
 import pandas as pd
 from pyarrow import ArrowInvalid
 
-from recordings import recording_title
+from .recordings import recording_title
 
 
 HISTORY = "first-likes.parquet"
+LINKS = "recording-links.json"
 FIELDS = ["track_uri", "original_uri", "isrc", "name", "added_at"]
 
 
@@ -28,9 +29,25 @@ def _observations(frame):
     return observations.dropna(subset=["track_uri", "added_at"])
 
 
+def remember_links(root, uris):
+    """Keep approved listing links separate from Spotify's relinking metadata."""
+    path = root / LINKS
+    groups = json.loads(path.read_text(encoding="utf8")) if path.exists() else []
+    merged = set(uris)
+    remaining = []
+    for group in groups:
+        if merged.intersection(group):
+            merged.update(group)
+        else:
+            remaining.append(group)
+    with NamedTemporaryFile("w", dir=root, delete=False, encoding="utf8") as tmp:
+        json.dump([*remaining, sorted(merged)], tmp)
+    Path(tmp.name).replace(path)
+
+
 def with_first_likes(tracks, root: Path, *, save_to=None):
     """Bootstrap from earlier snapshots once, then retain aliases even after removal."""
-    from spotidf import TrackIndex
+    from .spotidf import TrackIndex
 
     history = root / HISTORY
     frames = [_observations(tracks)]
@@ -58,6 +75,12 @@ def with_first_likes(tracks, root: Path, *, save_to=None):
     titles = aliases.name.map(recording_title)
     valid = codes.str.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", na=False) & titles.ne("")
     links["isrc"] = (codes + "|" + titles).where(valid)
+    path = root / LINKS
+    if path.exists():
+        groups = json.loads(path.read_text(encoding="utf8"))
+        mapping = {uri: " ".join(group) for group in groups for uri in group}
+        links["linked_uris"] = links.track_uri.map(mapping)
+        tracks = tracks.assign(linked_uris=tracks.track_uri.map(mapping))
     index = TrackIndex(links)
     earliest = aliases.added_at.groupby(aliases.track_uri.map(index.key)).min()
     first = like_dates(tracks) if earliest.empty else tracks.track_uri.map(index.key).map(earliest)

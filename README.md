@@ -3,7 +3,7 @@
 Like a song once and let it find its way into the playlists you listen to.
 Spotify Lab turns **Liked Songs** into a collection you can browse by discovery
 date, release date, genre, artist or season. You decide what belongs in each
-playlist by writing rules in [run.md](run.md). The same song can belong in
+playlist by writing rules in [playlists.md](playlists.md). The same song can belong in
 several places.
 
 Suppose you discover a 1994 single today. On the next sync it can appear in
@@ -31,7 +31,7 @@ deleting it.
 
 ## Checking different recording codes
 
-Run `uv run --locked python auto-list.py duplicates --musicbrainz` to compare
+Run `uv run --locked spotify-lab duplicates --musicbrainz` to compare
 saved listings with matching primary artist, normalized title and explicit flag.
 The command sends candidate ISRCs to the public MusicBrainz API and caches
 results locally for 30 days. No MusicBrainz login is required.
@@ -58,9 +58,8 @@ earlier like, the tool can't recover that date from Spotify.
 
 **Noise lets you keep a song while hiding it from discovery.** You can also
 add tracks yourself, for example after saving a whole album of old favourites.
-They remain eligible for artist, genre and decade playlists. Any rule using
-`added-after` automatically excludes Noise. Other rules can opt in with
-`exclude-noise`.
+They remain eligible for artist, genre and decade playlists. Discovery rules
+subtract `playlist:"Noise"` explicitly. A date filter alone only tests age.
 
 Three dates control what happens during maintenance.
 
@@ -76,9 +75,9 @@ Three dates control what happens during maintenance.
 
 ## A guide to the playlists
 
-These are the roles in the [current collection](run.md). Names below omit the
-automatic ` (A)` suffix. The rules run in order, so a playlist can use the
-results of one built earlier in the same run.
+These are the roles in the [current collection](playlists.md). Names below omit the
+automatic ` (A)` suffix. Rules can appear in any order. The dependency graph
+computes each selection before the rules that consume it.
 
 ### Discoveries and new releases
 
@@ -92,26 +91,39 @@ results of one built earlier in the same run.
 
 ### Genres, decades and artists
 
-**Movies** collects scores and soundtrack music first. **Guitarra Clasica**
-then selects guitar, tango and related music, excluding Movies. **Classical Music** excludes both earlier selections and the curated **Shaken And Stirred**
-playlist. Separating these collections keeps a film score from turning up in
-every orchestral mix. Explicit artist additions can override exclusions.
+Run `uv run --locked spotify-lab genre-report` to write a private, Git-ignored
+`genre-report.md` from the latest local library and bucket snapshots. The
+report separates unreferenced tags from uncategorized recordings. It counts
+Holiday Songs as coverage even when a track has no genre bucket. Tags in
+the review section stay out of the suggested automatic changes.
+It includes proposed expressions, examples and an agent brief. Review the
+counts before editing rules. `genre-suggestions.yaml` supplies editorial
+suggestions only and has no effect on maintenance.
 
-The other genre playlists answer more specific listening questions.
+[genre-buckets.md](genre-buckets.md) defines local sets of liked
+recordings. Generation writes these rules to [genre.yaml](genre.yaml).
+Each batch builds the required buckets and stores their identifiers under
+`~/.spotilab/genres/genre-bucket-<name>.parquet`. Only the selections in [playlist.yaml](playlist.yaml)
+become automatic Spotify playlists.
 
-| Playlists | Selection |
-| --- | --- |
-| **Neo Mellow**, **Folky**, **Singer Songwriter** | Three overlapping takes on quieter songwriting, folk and acoustic music. |
-| **Trance**, **British Jazz** | Dance and electronic music in the first, jazz, trip hop and downtempo in the second. |
-| **First Wave**, **Brit-Pop**, **New Rock** | New wave and New Romantic music, Britpop and Madchester, and rock released since 2010 respectively. |
-| **Big Band** | Vocal jazz and standards. |
+Use `genre-bucket:"Jazz" | genre-bucket:"Big Band"` to take the union of two sets,
+or `library - genre-bucket:"Movies"` to filter film music out. You can mix these
+references with actual Spotify playlist names. A bucket can use another
+bucket, so Movies takes precedence over automatic Classical Music matches.
+
+The linked **genre-** playlists are manual inputs. Adding a liked song to
+one or more of them replaces its automatic bucket assignments. Removing the
+last assignment restores tag matching. The Genres group applies this policy
+automatically. Both automatic and manual selections include holiday music.
+Subtract `playlist:"Holiday Songs"` in individual playlist expressions to keep
+it out of everyday mixes.
 
 **1960s** through **2020s** use the release date of the Spotify album listing.
 The first bucket includes everything before 1970. All seven exclude Movies,
 Guitarra Clasica and Classical Music. A reissue can land in a later decade
 than the original recording.
 
-The [artist rules](run.md#artists) use three different approaches.
+The [artist rules](playlists.md#artists) use three different approaches.
 
 | Approach | Playlists |
 | --- | --- |
@@ -122,14 +134,13 @@ The [artist rules](run.md#artists) use three different approaches.
 ### Seasonal listening
 
 **Holiday Songs** and **December Songs** are curated sources. **December**
-combines the liked tracks in either list. Only Holiday Songs is excluded
-by default from everyday mixes. The seasonal rules explicitly allow it.
+combines the liked tracks in either list. Everyday expressions explicitly subtract Holiday Songs.
 
 | Playlist | Role |
 | --- | --- |
 | **December Classical** | The classical, orchestral, soundtrack and guitar selections. |
 | **December This Year** | Seasonal tracks liked in the last 370 days, including older recordings. |
-| **December New** | Seasonal releases from the last 900 days. |
+| **December New** | Seasonal releases from the last 600 days. |
 | **December Classics** | Pre-1990 releases outside December Classical. |
 | **December Pop** | The collection minus December Classical and the curated **Variations on a Christmas Theme**. |
 | **December New Pop** | The pop selection limited to releases from the last 740 days. |
@@ -143,25 +154,34 @@ by default from everyday mixes. The seasonal rules explicitly allow it.
    `http://127.0.0.1:8000/hub/oauth_callback` or set `SPOTIPY_REDIRECT_URI` to
    your registered callback. Set `SPOTIPY_CLIENT_ID` in the environment.
    For example, in PowerShell use `$env:SPOTIPY_CLIENT_ID = "your-client-id"`.
-3. Adapt [run.md](run.md) to your library. Create **Noise** and **Holiday Songs**
+3. Adapt [playlists.md](playlists.md) and [genre-buckets.md](genre-buckets.md) to your library. Create **Noise** and **Holiday Songs**
    and check the other named sources, or change the rules to use your own lists.
    A missing source can stop a batch. **Spotify Lab creates new playlists as public.**
 4. Generate and review the plan before your first sync. On the first command
    that contacts Spotify, sign in interactively. The local cache and login
    live in the `.spotilab` directory under your home folder.
 
+## Run the CLI
+
+Run `uv run --locked spotify-lab --help` from the project root. The installed
+`spotify-lab` command and `python -m spotify_lab` use the same entry point.
+The CLI resolves Markdown, YAML and video inputs relative to the working
+directory. The shell and batch launchers switch to the project root for you.
+
 ## Write a rule, then choose what to sync
 
-Here is the current Recently Added rule in [run.md](run.md).
+Here is the current Recently Added rule in [playlists.md](playlists.md).
 
 ```markdown
 ### Recently Added
 
 The last six months of discoveries, once they've had their turn on New In Review.
 
-- exclude: New In Review (A) | Classical
-- exclude-noise
-- added-after: T-6M
+    (library & added-after:T-6M)
+    - playlist:"New In Review (A)"
+    - playlist:"Classical"
+    - playlist:"Noise"
+    - playlist:"Holiday Songs"
 ```
 
 The heading supplies the name. The optional first paragraph becomes the
@@ -169,18 +189,50 @@ Spotify description. Wrapped lines join with spaces. Later paragraphs stay
 local. Spotify Lab fills a blank description only after checking it on Spotify.
 Existing text stays intact, even if you change the paragraph.
 
-Use `|` to separate choices and the full Spotify name when referencing another
-playlist. An `include` narrows Liked Songs to tracks found in any listed source.
-An `exclude` removes matches. Artists combined with genres, named albums and
-named tracks can add songs back from the whole library. Dates accept
-`YYYY-MM-DD`, `T-13` for days or `T-6M` for calendar months. Relative dates are
-evaluated when the plan runs.
+Indent the expression by four spaces. Each source selects recordings in Liked
+Songs. Use double quotes for names, including names containing punctuation.
+The operators in order of precedence are intersection (`&`), difference (`-`)
+and union (`|`). Operators of equal precedence group from the left. Use
+parentheses to specify another order. For example, `(artist:"Queen" |
+artist:"David Bowie") - playlist:"Noise"` excludes Noise from both artists.
 
-**Generate offline** and inspect [run.yaml](run.yaml). Regeneration replaces
+| Source | Selects |
+| --- | --- |
+| `library` | All liked recordings |
+| `playlist:"Classical"` | Membership in a Spotify source |
+| `playlist:"New In Review (A)"` | Result of a generated playlist in this run |
+| `genre-bucket:"Jazz"` | A local bucket defined in genre.yaml |
+| `genre:"jazz"`, `genre:"NONE"` | Merged genre tags or missing tags |
+| `artist:"Sade"`, `album:"Avalon"`, `track:"Magic"` | Exact artist, album or title matches |
+| `added-after:T-6M` | First known like on or after the cutoff |
+| `released-after:T-365`, `released-before:1990-01-01` | Inclusive lower or exclusive upper release date |
+| `min-duration_ms:60000`, `max-duration_ms:300000` | Inclusive duration bounds |
+| `video` | Confirmed listings in the local video file |
+
+Dates accept `YYYY-MM-DD`, `T-13` for days or `T-6M` for calendar months.
+Outside the indented expression, optional bullets `- sort: popularity` or
+`- sort: duration_ms`, `- sort-ascending`, `- limit: 100` and
+`- video-file: path/to/file` set top-level YAML fields. Sorting precedes limiting.
+
+The runner combines both YAML files into one dependency graph. A cycle or
+unknown bucket or generated target fails validation before Spotify login.
+A group run computes upstream results and publishes only the selected group's
+Spotify playlists. Playlist writes begin after all selected rules evaluate.
+Library cleanup in maintenance still comes before playlist evaluation.
+
+```sh
+# Offline, omit the name to inspect the entire graph
+uv run --locked spotify-lab graph "Recently Added"
+uv run --locked spotify-lab graph "Recently Added" --mermaid
+# Cached likes and current playlist inputs, without editing Spotify
+uv run --locked spotify-lab explain "Recently Added"
+```
+
+**Generate offline** and inspect [playlist.yaml](playlist.yaml) and [genre.yaml](genre.yaml). Regeneration replaces
 edits made directly in YAML. Live commands use the saved YAML as reviewed.
 
 ```sh
-uv run --locked python auto-list.py generate
+uv run --locked spotify-lab generate
 ```
 
 **Choose one live command.** Use `batch` to sync generated playlists while
@@ -189,10 +241,11 @@ including duplicate cleanup and Noise expiry before the same playlist sync.
 
 | Task | Command |
 | --- | --- |
-| Sync playlists only | `uv run --locked python auto-list.py batch` |
-| Run full maintenance | `uv run --locked python auto-list.py maintain` |
-| Sync just the seasonal playlists | `uv run --locked python auto-list.py batch --group Holidays` |
-| Validate existing YAML offline | `uv run --locked python auto-list.py batch --yaml run.yaml --compile-only` |
+| Rebuild local buckets from cached likes and current playlist inputs | `uv run --locked spotify-lab batch --yaml genre.yaml --cached` |
+| Sync playlists only | `uv run --locked spotify-lab batch` |
+| Run full maintenance | `uv run --locked spotify-lab maintain` |
+| Sync just the seasonal playlists | `uv run --locked spotify-lab batch --group Holidays` |
+| Validate existing YAML offline | `uv run --locked spotify-lab batch --yaml playlist.yaml --compile-only` |
 
 Each run shares a Spotify client and a loaded library. A changed library is
 refreshed after duplicate cleanup for verification. For a scheduled daily run,
@@ -209,7 +262,7 @@ for a preferred listing. Spotify's popularity score is a proxy for demand.
 It isn't a lifetime play count. Album names and release types play no part in
 matching or ranking, even when popularity scores tie.
 
-The [resolver](recordings.py) checks titles, playability and explicit status.
+The [resolver](spotify_lab/recordings.py) checks titles, playability and explicit status.
 It normalizes soundtrack credits and curly quotes. Conflicting artist credits
 or linked ISRCs require a unique popularity leader. If distinct listings
 differ by more than five seconds, the leader must also be the longest.
@@ -222,7 +275,7 @@ updated. Re-liking a track can change its saved date.
 
 ## Inspect and troubleshoot
 
-Prefix these commands with `uv run --locked python auto-list.py`.
+Prefix these commands with `uv run --locked spotify-lab`.
 
 | Command | What it does |
 | --- | --- |
@@ -246,7 +299,7 @@ runs maintenance. See [AGENTS.md](AGENTS.md) for the operator instructions.
 The filter uses a local list of exact Spotify track IDs. To collect them, open
 Liked Songs in the English Spotify web player. First check that a known video
 shows a **Music video** or **Video** badge in its row. If so, review and run
-[video-badges.js](video-badges.js) as a browser DevTools Sources snippet on
+[video-badges.js](tools/video-badges.js) as a browser DevTools Sources snippet on
 that page. Keep the tab active while it scrolls. It reads displayed labels
 and downloads a text file locally. Compare the logged scan count with your
 library size before replacing an earlier file. Slow loading can skip rows.
@@ -254,7 +307,7 @@ library size before replacing an earlier file. Slow loading can skip rows.
 Put the downloaded `spotify-videos.txt` in the project directory, then run
 
 ```sh
-uv run python auto-list.py playlist "Videos" --video-only --include-holidays
+uv run spotify-lab playlist "Videos" --video-only --include-holidays
 ```
 
 Alternatively, supply `--video-file "path/to/list.txt"` with one Spotify track

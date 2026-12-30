@@ -5,8 +5,8 @@ from unittest.mock import Mock
 
 import pandas as pd
 
-from like_history import with_first_likes
-from spotilab import Spotilab
+from spotify_lab.like_history import with_first_likes
+from spotify_lab.spotilab import Spotilab
 
 
 def song(uri, date="2026-12-30", name="Song", original=None, code="USABC1234567"):

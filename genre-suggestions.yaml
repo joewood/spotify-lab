@@ -1,0 +1,221 @@
+# Review suggestions only. Never loaded by maintenance.
+shortlist:
+  New Wave & Synthpop:
+  - ska
+  Folk & Singer Songwriter:
+  - southern gothic
+  - celtic rock
+  Pop:
+  - nederpop
+  - dansk pop
+  - dance pop
+  - malaysian pop
+  Trance & Dance:
+  - tropical house
+  - lo-fi house
+  - uk garage
+  - jazz house
+  - deep house
+  - electro house
+  Jazz:
+  - ethiopian jazz
+  Rock:
+  - proto-punk
+  - funk rock
+  - rockabilly
+  Soul & R&B:
+  - pop soul
+  - afro soul
+  Indie & Britpop:
+  - lo-fi indie
+other:
+  New Wave & Synthpop:
+  - deathrock
+  - ebm
+  - industrial
+  - italo disco
+  Folk & Singer Songwriter:
+  - bluegrass
+  - celtic punk
+  - christian folk
+  - country blues
+  - country rock
+  - fado
+  - folk punk
+  - folk québécois
+  - italian singer-songwriter
+  - neofolk
+  - newgrass
+  - roots rock
+  - sad sierreño
+  - sea shanties
+  - traditional music
+  Trance & Dance:
+  - acid techno
+  - afro house
+  - afro tech
+  - ballroom vogue
+  - big room
+  - brazilian bass
+  - chicago house
+  - drumstep
+  - future house
+  - gabber
+  - happy hardcore
+  - hard house
+  - hip house
+  - italo dance
+  - jungle
+  - latin house
+  - minimal techno
+  - moombahton
+  - new rave
+  - organic house
+  - psytrance
+  - stutter house
+  - tribal house
+  - uk funky
+  Electronic:
+  - breakcore
+  - drift phonk
+  - dubstep
+  - electrocumbia
+  - future bass
+  - indie electronic
+  - melodic bass
+  - musique concrète
+  - phonk
+  - vaporwave
+  - witch house
+  Pop:
+  - afropop
+  - bangla pop
+  - bubblegum pop
+  - chanson
+  - dansktop
+  - finnish pop
+  - flamenco pop
+  - french indie pop
+  - iskelmä
+  - moroccan pop
+  - pop québécoise
+  - retro pop
+  - schlager
+  - schlagerparty
+  - variété française
+  Rock:
+  - acid rock
+  - aor
+  - djent
+  - drone metal
+  - emo
+  - glam metal
+  - hardcore
+  - hardcore punk
+  - indie punk
+  - indorock
+  - industrial metal
+  - jam band
+  - k-rock
+  - krautrock
+  - math rock
+  - mathcore
+  - metal
+  - metalcore
+  - midwest emo
+  - nu metal
+  - progressive metal
+  - psychobilly
+  - queercore
+  - rap rock
+  - riot grrrl
+  - rock and roll
+  - rock québécois
+  - ska punk
+  - sludge metal
+  - southern rock
+  - stoner rock
+  Jazz:
+  - boogie-woogie
+  - ragtime
+  Soul & R&B:
+  - afro r&b
+  - afrobeat
+  - classic blues
+  - contemporary r&b
+  - doo-wop
+  - modern blues
+  - post-disco
+  - afrobeats
+  Indie & Britpop:
+  - egg punk
+  - german indie
+  - hindi indie
+  - indonesian indie
+  - latin alternative
+  - latin indie
+  Classical Music:
+  - expressionism
+  - gregorian chant
+  - medieval
+  Big Band:
+  - brass band
+  - electro swing
+  Dinner & Coffee Lounge:
+  - chanson québécoise
+  - exotica
+  - jazz beats
+  - lo-fi beats
+  - lo-fi hip hop
+  Consider Hip Hop & Spoken Word:
+  - cloud rap
+  - east coast hip hop
+  - experimental hip hop
+  - german hip hop
+  - jazz rap
+  - old school hip hop
+  - southern hip hop
+  - spoken word
+  Consider Latin & Reggaeton:
+  - argentine trap
+  - cha cha cha
+  - chilean mambo
+  - chilean trap
+  - mambo
+  - merengue
+  - música mexicana
+  - reggaeton
+  - reggaeton chileno
+  - samba
+  - son cubano
+  - trap latino
+  - urbano latino
+  Consider Reggae & Dub:
+  - dub
+  - lovers rock
+  - ragga
+  - reggae
+  - rocksteady
+  - roots reggae
+review:
+  christmas: Seasonal theme. Check each track and keep Holiday Songs membership separate.
+  ska: Madness and The Specials fit the new wave side of this bucket.
+  southern gothic: Check the recordings outside Folk before broadening an already strong overlap.
+  liquid funk: Review individually. Jono McCleery may fit Dinner & Coffee Lounge better than Trance & Dance.
+  bollywood: Movies for verified soundtrack cuts only. Check Nikhil D'Souza separately.
+  spoken word: Consider Hip Hop & Spoken Word. Review LYR and Rebecca Dale individually.
+  latin: Consider Latin & Reggaeton. Review ROSALÍA individually across Pop and Electronic.
+  hindi pop: Pop for vocal tracks. Check for Movies overlap first.
+  surf rock: Split manually. Jack Johnson to Folk & Singer Songwriter, The Shadows to Other Instrumental.
+  blues: Review individually across Soul & R&B, Folk & Singer Songwriter and Jazz.
+  ethiopian jazz: Jazz fits the Mulatu Astatke tracks.
+  kollywood: Movies for verified soundtrack cuts only.
+  tamil pop: Pop or Movies after checking the album.
+  folklore argentino: Guitarra Clasica for Roberto Lara. Avoid assigning a regional tag to guitar globally.
+  latin folklore: Guitarra Clasica for Roberto Lara after review.
+  musicals: Movies for screen musicals. Review stage versions separately.
+  latin folk: Guitarra Clasica for Roberto Lara after review.
+  norsk rock: Jazz for Jacob Anderskov after checking these Radiohead interpretations.
+  medieval: Check for game scores before considering Classical Music.
+  marathi pop: Check the guest credit before assigning Pop.
+  bolero: Check for Spanish guitar before adding to Guitarra Clasica.

@@ -1,5 +1,5 @@
 from pathlib import Path
-import runpy
+from spotify_lab.cli import main
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
@@ -7,10 +7,10 @@ from unittest.mock import Mock, patch
 import pandas as pd
 import yaml
 
-from batch import compile_rules
+from spotify_lab.batch import compile_rules, compile_sources
 from datetime import datetime, timezone
-from recordings import choose_winner, resolve, apply_cleanup, catalog_choices, expired_noise
-from spotidf import SpotifyClient
+from spotify_lab.recordings import choose_winner, resolve, apply_cleanup, catalog_choices, expired_noise
+from spotify_lab.spotidf import SpotifyClient
 
 
 def library():
@@ -26,10 +26,54 @@ def library():
 
 class BatchTests(unittest.TestCase):
     def test_committed_plan(self):
-        jobs = compile_rules(Path("run.md").read_text(encoding="utf-8"))
-        self.assertEqual(jobs, yaml.safe_load(Path("run.yaml").read_text(encoding="utf-8")))
-        self.assertEqual(len(jobs), 52)
+        jobs = compile_sources(Path("playlists.md"))
+        buckets = yaml.safe_load(Path("genre.yaml").read_text(encoding="utf-8"))
+        playlists = yaml.safe_load(Path("playlist.yaml").read_text(encoding="utf-8"))
+        self.assertEqual([j for j in jobs if j["group"] == "Genres"], buckets)
+        self.assertEqual([j for j in jobs if j["group"] != "Genres"], playlists)
+        self.assertEqual((len(buckets), len(playlists)), (15, 40))
+        self.assertTrue(all(j["override"] == "genre-" + j["name"] for j in buckets))
+        self.assertFalse(any('playlist:"Holiday Songs"' in j["expression"] for j in buckets))
         self.assertEqual(sum(job["group"] == "Holidays" for job in jobs), 8)
+
+    def test_genre_source_does_not_overwrite_playlists(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source = folder / "genre-buckets.md"
+            source.write_text('## Genres\n### Jazz\n    genre:"jazz"\n')
+            output = folder / "playlist.yaml"
+            output.write_text("reviewed")
+            with patch("sys.argv", ["spotify-lab", "generate", "--source", str(source),
+                                    "--output", str(output)]):
+                main()
+            self.assertEqual(output.read_text(), "reviewed")
+            self.assertEqual(yaml.safe_load((folder / "genre.yaml").read_text())[0]["name"], "Jazz")
+
+    def test_local_bucket_override_and_consumer(self):
+        client = SpotifyClient.__new__(SpotifyClient)
+        frame = library()
+        client.fetch_library_dataframe = Mock(return_value=frame)
+        client._fetch_named_playlist = Mock(return_value={"id": "mix"})
+        client._fetch_playlist_tracks = Mock(side_effect=lambda name:
+            frame.iloc[:1] if name == "genre-Jazz" else pd.DataFrame())
+        client._spotify = Mock()
+        with TemporaryDirectory() as temp:
+            client._cache_dir = Path(temp)
+            plan = Path(temp) / "playlist.yaml"
+            plan.write_text("- name: One\n  group: Mixes\n  expression: 'genre-bucket:\"Jazz\" - genre-bucket:\"Rock\"'\n")
+            plan.with_name("genre.yaml").write_text(
+                "- name: Rock\n  group: Genres\n  expression: 'genre:\"rock\"'\n"
+                "- name: Jazz\n  group: Genres\n  override: genre-Jazz\n  expression: 'genre:\"jazz\"'\n")
+            with patch("spotify_lab.spotilab.SpotifyClient", return_value=client), patch(
+                "sys.argv", ["spotify-lab", "batch", "--yaml", str(plan), "--group", "Mixes"]
+            ):
+                main()
+            self.assertEqual(client.bucket_path("Rock").name, "genre-bucket-Rock.parquet")
+            self.assertTrue(pd.read_parquet(client.bucket_path("Rock")).empty)
+            self.assertEqual(set(pd.read_parquet(client.bucket_path("Jazz")).track_uri), set(frame.track_uri))
+            client._fetch_named_playlist.assert_called_once_with("One (A)")
+            client._spotify.playlist_add_items.assert_called_once_with(
+                "mix", [frame.track_uri.iloc[1]], position=0)
 
     def test_one_read_and_dependency(self):
         client = SpotifyClient.__new__(SpotifyClient)
@@ -39,17 +83,17 @@ class BatchTests(unittest.TestCase):
         client._spotify = Mock()
         with TemporaryDirectory() as temp:
             source = Path(temp) / "source.md"
-            source.write_text("## Mixes\n### One\n- genre: rock\n- include-holidays\n"
-                              "### Two\n- exclude: One (A)\n- include-holidays\n- genre: rock")
-            argv = ["auto-list.py", "generate", "--source", str(source),
+            source.write_text("## Mixes\n### Two\n    genre:\"rock\" - playlist:\"One (A)\"\n"
+                              "### One\n    genre:\"rock\"")
+            argv = ["spotify-lab", "generate", "--source", str(source),
                     "--output", str(source.with_suffix(".yaml"))]
-            with patch("spotilab.SpotifyClient") as login, patch("sys.argv", argv):
-                runpy.run_path("auto-list.py", run_name="__main__")
+            with patch("spotify_lab.spotilab.SpotifyClient") as login, patch("sys.argv", argv):
+                main()
                 login.assert_not_called()
-            with patch("spotilab.SpotifyClient", return_value=client), patch(
-                "sys.argv", ["auto-list.py", "batch", "--yaml", argv[-1]]
+            with patch("spotify_lab.spotilab.SpotifyClient", return_value=client), patch(
+                "sys.argv", ["spotify-lab", "batch", "--yaml", argv[-1]]
             ):
-                runpy.run_path("auto-list.py", run_name="__main__")
+                main()
         client.fetch_library_dataframe.assert_called_once_with(False)
         self.assertEqual(client._fetch_playlist_tracks.call_count, 2)
         client._spotify.playlist_add_items.assert_called_once_with(
@@ -58,11 +102,11 @@ class BatchTests(unittest.TestCase):
     def test_invalid_plan_before_login(self):
         with TemporaryDirectory() as temp:
             source = Path(temp) / "source.md"
-            source.write_text("## Mixes\n### One\n- exclude: Two (A)\n### Two\n- genre: jazz")
-            with patch("spotilab.SpotifyClient") as client, patch(
-                "sys.argv", ["auto-list.py", "generate", "--source", str(source)]
+            source.write_text("## Mixes\n### One\n    playlist:\"Two (A)\"\n### Two\n    playlist:\"One (A)\"")
+            with patch("spotify_lab.spotilab.SpotifyClient") as client, patch(
+                "sys.argv", ["spotify-lab", "generate", "--source", str(source)]
             ), self.assertRaises(ValueError):
-                runpy.run_path("auto-list.py", run_name="__main__")
+                main()
             client.assert_not_called()
 
     def test_ambiguous_recordings(self):
@@ -133,7 +177,7 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(expired_noise(frame, datetime(2026, 12, 30, tzinfo=timezone.utc)), ["stored"])
 
     def test_promote_once_and_accept_spotify_relink(self):
-        from spotidf import playlist_changes
+        from spotify_lab.spotidf import playlist_changes
         frame = library()
         primary = frame.iloc[[1]]
         existing = frame.iloc[[0]].copy()
@@ -152,12 +196,12 @@ class BatchTests(unittest.TestCase):
         frame.loc[0, "duration_ms"] += 5001
         frame.loc[1, "name"] = "Other version"
         output = io.StringIO()
-        with TemporaryDirectory() as folder, patch("spotidf.CONFIG_ROOT", folder), patch(
-            "spotidf.SpotifyClient.__init__", side_effect=AssertionError("Unexpected login")
-        ), patch("sys.argv", ["auto-list.py", "duplicates", "--ambiguous"]):
+        with TemporaryDirectory() as folder, patch("spotify_lab.spotidf.CONFIG_ROOT", folder), patch(
+            "spotify_lab.spotidf.SpotifyClient.__init__", side_effect=AssertionError("Unexpected login")
+        ), patch("sys.argv", ["spotify-lab", "duplicates", "--ambiguous"]):
             frame.to_parquet(Path(folder) / "mytracks.parquet")
             with contextlib.redirect_stdout(output):
-                runpy.run_path("auto-list.py", run_name="__main__")
+                main()
         for value in ["Ambiguous groups: 1", "different titles", "duration gap 5.001s",
                       "First", "Second", *frame.track_uri]:
             self.assertIn(value, output.getvalue())
@@ -173,7 +217,7 @@ class BatchTests(unittest.TestCase):
         self.assertFalse(resolve(frame)[0])
 
     def test_version_labels_survive_soundtrack_normalization(self):
-        from recordings import recording_title
+        from spotify_lab.recordings import recording_title
         for suffix in [' (From "Film")', " [Original Motion Picture Soundtrack]", " - Film OST"]:
             self.assertEqual(recording_title("Song" + suffix), "song")
         for suffix in [" - Live", " (Soundtrack Remix)", " - Radio Edit", " - Live (From \"Film\")"]:
@@ -232,15 +276,15 @@ class BatchTests(unittest.TestCase):
     def test_maintenance_consumes_reviewed_yaml_without_regeneration(self):
         with TemporaryDirectory() as folder:
             plan = Path(folder) / "reviewed.yaml"
-            data = "- name: Mix\n  group: Test\n  description: Reviewed text\n  options: {genre: [rock]}\n"
+            data = "- name: Mix\n  group: Test\n  description: Reviewed text\n  expression: 'genre:\"rock\"'\n"
             plan.write_text(data)
-            with patch("spotilab.Spotilab") as lab, patch("batch.compile_rules") as compile_mock, patch(
-                "sys.argv", ["auto-list.py", "maintain", "--yaml", str(plan)]
+            with patch("spotify_lab.cli.Spotilab") as lab, patch("spotify_lab.batch.compile_rules") as compile_mock, patch(
+                "sys.argv", ["spotify-lab", "maintain", "--yaml", str(plan)]
             ):
-                runpy.run_path("auto-list.py", run_name="__main__")
+                main()
                 compile_mock.assert_not_called()
                 lab.return_value.maintain.assert_called_once()
-                self.assertEqual(lab.return_value.update_playlist.call_args.kwargs["description"],
+                self.assertEqual(lab.return_value._client.update_playlist.call_args.kwargs["description"],
                                  "Reviewed text")
             self.assertEqual(plan.read_text(), data)
 
@@ -281,7 +325,7 @@ class BatchTests(unittest.TestCase):
         client._spotify.playlist_change_details.assert_not_called()
 
     def test_rolling_calendar_months(self):
-        parse = runpy.run_path("auto-list.py")["parse_date"]
+        from spotify_lab.expressions import parse_date as parse
         self.assertEqual(parse("T-6M", datetime(2026, 12, 30)), datetime(2026, 6, 30))
         self.assertEqual(parse("T-6M", datetime(2024, 8, 31, 12)), datetime(2024, 2, 29, 12))
         self.assertEqual(parse("T-6M", datetime(2025, 8, 31)), datetime(2025, 2, 28))
@@ -295,21 +339,22 @@ A wrapped description
 with a colon: and a | pipe.
 
 This note stays local.
-- genre: jazz
+    genre:"jazz"
 
 ### Second
 
-- genre: rock
+    genre:"rock"
 
 Local note only.
 ### Third
-- description: Older format
-- genre: pop
+Older format
+
+    genre:"pop"
 """)
         self.assertEqual([j["description"] for j in jobs], [
             "A wrapped description with a colon: and a | pipe.", None, "Older format"
         ])
-        self.assertEqual(jobs[0]["options"], {"genre": ["jazz"]})
+        self.assertEqual(jobs[0]["expression"], 'genre:"jazz"')
 
     def test_reject_two_description_sources(self):
         with self.assertRaises(ValueError):

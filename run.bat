@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-uv run --locked python auto-list.py batch %*
+uv run --locked spotify-lab batch %*

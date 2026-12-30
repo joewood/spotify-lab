@@ -1,4 +1,4 @@
-"""Read-only evidence for saved tracks with different recording codes."""
+"""MusicBrainz evidence and scoped cross-ISRC cleanup plans."""
 import json
 import re
 import time
@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 import pandas as pd
 
-from recordings import MAX_DURATION_GAP_MS, recording_title
+from .recordings import MAX_DURATION_GAP_MS, recording_title
 
 
 class Lookup:
@@ -74,6 +74,62 @@ def evidence(left, right, classical, title):
             return "review - missing or multiple works"
         works.append(ids[0])
     return "same classical work" if works[0] == works[1] else "keep separate - different works"
+
+
+def pair_evidence(group, lookup, *, reviewed=False):
+    """A reviewed pair can use close Spotify metadata when a code is absent."""
+    if len(group) != 2 or group.isrc.nunique() != 2:
+        return False, "expected exactly one saved listing per code"
+    titles = group.name.map(recording_title)
+    if (group.artist_id.nunique() != 1 or titles.nunique() != 1 or not titles.iloc[0]
+            or group.explicit.nunique() != 1 or group.explicit.isna().any()):
+        return False, "different artist, title or explicit flag"
+    title = titles.iloc[0]
+    if VARIANT.search(title):
+        return False, "possible reinterpretation"
+    classical = any("classical" in tag for tags in group.genres for tag in tags)
+    gap = group.duration_ms.max() - group.duration_ms.min()
+    if not classical and gap > MAX_DURATION_GAP_MS:
+        return False, "duration gap exceeds five seconds"
+    left, right = (lookup(code) for code in group.isrc)
+    result = evidence(left, right, classical, title)
+    if result in {"same recording", "same classical work"}:
+        return True, result
+    if (reviewed and not classical and not lookup.error and (not left or not right)
+            and max(len(left), len(right)) <= 1 and gap <= MAX_DURATION_GAP_MS
+            and group.artist_id_1.fillna("").nunique() == 1):
+        return True, "reviewed pair, matching Spotify metadata, missing MusicBrainz entry"
+    return False, result
+
+
+def cross_choices(library, lookup, pair=None):
+    """Plan only isolated pairs. Never sweep unrelated duplicates into a scoped run."""
+    from .recordings import resolve
+    tracks = library.copy()
+    codes = tracks.isrc.str.upper()
+    if pair:
+        groups = [tracks[codes.isin(pair)]]
+    else:
+        groups = (g for _, g in tracks.groupby(
+            [tracks.artist_id, tracks.name.map(recording_title), tracks.explicit]
+        ) if len(g) > 1 and g.isrc.nunique() > 1)
+    accepted, review = set(), []
+    for group in groups:
+        label = " / ".join(pair or sorted(group.isrc.dropna().unique()))
+        ok, reason = pair_evidence(group, lookup, reviewed=bool(pair))
+        if not ok:
+            review.append((label, reason))
+            continue
+        print(f"{label}: {reason}")
+        uris = frozenset(group.track_uri)
+        tracks.loc[group.index, "linked_uris"] = " ".join(sorted(uris))
+        accepted.add(uris)
+    choices, skipped = resolve(tracks)
+    scoped = [c for c in choices if frozenset(c.listings) in accepted]
+    if len(scoped) != len(accepted):
+        review.extend(skipped)
+        review.append(("Cross-ISRC", "unresolved or overlapping group, left unchanged"))
+    return tracks, scoped, review
 
 
 def report(tracks, root):

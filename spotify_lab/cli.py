@@ -1,12 +1,12 @@
 import argparse
 import re
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
+from .expressions import parse_date, run_expressions
 
 import numpy as np
 import pandas as pd
 
-from spotilab import Spotilab
+from .spotilab import Spotilab
 
 feature_list = [
     #     "energy",
@@ -21,18 +21,6 @@ feature_list = [
     #     "tempo",
     "duration_ms",
 ]
-
-def parse_date(value: str, now: datetime | None = None) -> datetime:
-    months = re.fullmatch(r"T-([0-9]+)M", value)
-    if months:
-        # Spotify saved timestamps are UTC. DateOffset clamps to the last
-        # day of the destination month when the original day doesn't exist.
-        reference = now or datetime.now(timezone.utc).replace(tzinfo=None)
-        return (reference - pd.DateOffset(months=int(months[1]))).to_pydatetime()
-    if value.startswith("T-"):
-        return (now or datetime.now()) - timedelta(days=int(value[2:]))
-    return datetime.strptime(value, "%Y-%m-%d")
-
 
 def read_video_tracks(path):
     """Accept one Spotify track URL, URI or bare ID per line."""
@@ -101,8 +89,8 @@ def run_playlist(spot, args, parser):
     )
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Spotify Auto-List")
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="spotify-lab", description="Spotify Lab")
     subparsers = parser.add_subparsers(
         required=True, title="subcommands", description="valid subcommands", help="additional help"
     )
@@ -271,15 +259,15 @@ if __name__ == "__main__":
 
     generate = subparsers.add_parser("generate", help="Compile Markdown to YAML offline")
     generate.set_defaults(subcommand="batch", compile_only=True, yaml=None, group=None)
-    generate.add_argument("--source", type=Path, default=Path("run.md"))
-    generate.add_argument("--output", type=Path, default=Path("run.yaml"))
+    generate.add_argument("--source", type=Path, default=Path("playlists.md"))
+    generate.add_argument("--output", type=Path, default=Path("playlist.yaml"))
 
     maintain = subparsers.add_parser(
         "maintain", aliases=["maintenance"],
         help="Run Spotify library maintenance and sync playlists from reviewed YAML",
     )
     maintain.set_defaults(subcommand="batch", compile_only=False, maintain=True, cached=False)
-    maintain.add_argument("--yaml", type=Path, default=Path("run.yaml"))
+    maintain.add_argument("--yaml", type=Path, default=Path("playlist.yaml"))
     maintain.add_argument("--full", action="store_true", help="Rebuild the library cache")
     maintain.add_argument("--group", help="Limit playlist sync to one group after library maintenance")
 
@@ -288,7 +276,7 @@ if __name__ == "__main__":
     inputs = batch.add_mutually_exclusive_group()
     inputs.add_argument("--source", type=Path, help="Markdown input for --compile-only")
     inputs.add_argument("--yaml", type=Path, help="Run a previously compiled YAML plan")
-    batch.add_argument("--output", type=Path, default=Path("run.yaml"))
+    batch.add_argument("--output", type=Path, default=Path("playlist.yaml"))
     batch.add_argument("--group", help="Run only the named Markdown section")
     batch.add_argument("--maintain", action="store_true",
                        help="Expire old Noise entries and replace duplicate likes before syncing")
@@ -299,19 +287,39 @@ if __name__ == "__main__":
 
     cleanup = subparsers.add_parser("clean-library", help="Review duplicate likes by recording")
     cleanup.set_defaults(subcommand="clean_library")
+    cross = cleanup.add_mutually_exclusive_group()
+    cross.add_argument("--musicbrainz", action="store_true",
+                       help="Only cross-ISRC pairs confirmed by MusicBrainz")
+    cross.add_argument("--cross-isrc", nargs=2, type=str.upper, metavar=("CODE1", "CODE2"),
+                       help="Only this reviewed pair, allowing matching metadata for missing codes")
     cleanup.add_argument("--apply", action="store_true",
                          help="Remove verified extra likes after backing up saved IDs")
 
     review = subparsers.add_parser("review", help="Summarize saved music from local caches")
     review.set_defaults(subcommand="review")
-    review.add_argument("--yaml", type=Path, default=Path("run.yaml"))
+    review.add_argument("--yaml", type=Path, default=Path("playlist.yaml"))
     review.add_argument("--codex", action="store_true", help="Send the digest to Codex for a read-only review")
 
-    args = parser.parse_args()
+    for action in ("graph", "explain"):
+        inspect = subparsers.add_parser(action, help="Inspect dependencies offline" if action == "graph"
+                                        else "Show a selection without syncing Spotify")
+        inspect.add_argument("target", nargs="?" if action == "graph" else None)
+        if action == "graph":
+            inspect.add_argument("--mermaid", action="store_true", help="Print a Mermaid flowchart")
+        inspect.add_argument("--yaml", type=Path, default=Path("playlist.yaml"))
+        inspect.set_defaults(subcommand=action, group=None, compile_only=True)
 
-    if args.subcommand == "review":
-        from library_review import digest, review_with_codex
-        from spotidf import CONFIG_ROOT
+    subparsers.add_parser("genre-report", help="Write the offline genre coverage report").set_defaults(
+        subcommand="genre_report"
+    )
+    args = parser.parse_args(argv)
+
+    if args.subcommand == "genre_report":
+        from .genre_report import main as genre_report
+        genre_report()
+    elif args.subcommand == "review":
+        from .library_review import digest, review_with_codex
+        from .spotidf import CONFIG_ROOT
         try:
             summary = digest(Path(CONFIG_ROOT), args.yaml)
         except FileNotFoundError as error:
@@ -332,14 +340,21 @@ if __name__ == "__main__":
                 print(f"Updating Cache For {playlist_name}...")
                 spot.fetch_track_uris(playlist_name, dirty_cache=True)
         print("Complete")
-        exit(0)
+        raise SystemExit(0)
 
     elif args.subcommand == "clean_library":
-        from recordings import apply_cleanup, catalog_choices, resolve
-        from spotidf import SpotifyClient
+        from .recordings import apply_cleanup, catalog_choices, resolve
+        from .spotidf import SpotifyClient
         client = SpotifyClient(library_write=args.apply)
         library = client.fetch_library_dataframe(cache_only=False)
-        choices, review = resolve(library)
+        if args.cross_isrc or args.musicbrainz:
+            from .musicbrainz_review import Lookup, cross_choices
+            lookup = Lookup(client.cache_dir)
+            library, choices, review = cross_choices(library, lookup, args.cross_isrc)
+            if lookup.error:
+                print(f"MusicBrainz unavailable: {lookup.error}")
+        else:
+            choices, review = resolve(library)
         choices = catalog_choices(client, library, choices)
         for code, label in review:
             print(f"Review only: {code} {label}")
@@ -354,8 +369,8 @@ if __name__ == "__main__":
                 client.fetch_library_dataframe(cache_only=False)
 
     elif args.subcommand == "duplicates" and (args.ambiguous or args.musicbrainz):
-        from spotidf import CONFIG_ROOT
-        from recordings import report_ambiguous
+        from .spotidf import CONFIG_ROOT
+        from .recordings import report_ambiguous
         cache = Path(CONFIG_ROOT) / "mytracks.parquet"
         if not cache.is_file():
             parser.error("No track cache found. Run update-cache first.")
@@ -363,7 +378,7 @@ if __name__ == "__main__":
         if args.ambiguous:
             report_ambiguous(tracks)
         if args.musicbrainz:
-            from musicbrainz_review import report
+            from .musicbrainz_review import report
             report(tracks, cache.parent)
 
     elif args.subcommand == "duplicates":
@@ -390,19 +405,35 @@ if __name__ == "__main__":
         original_uris = spot._lib["original_uri"].dropna().unique()
         print(f"ORIGINAL URIS: {len(original_uris)}")
 
-        exit(0)
+        raise SystemExit(0)
 
     elif args.subcommand == "update_playlist":
         spot = Spotilab()
         spot.fetch_library(cache_only=True)
         run_playlist(spot, args, parser)
 
-    elif args.subcommand == "batch":
-        from batch import load_plan
+    elif args.subcommand in ("graph", "explain"):
+        from .batch import load_plan, print_graph
         commands = load_plan(args, parser)
-        print(f"Validated {len(commands)} playlists")
+        if args.subcommand == "graph":
+            print_graph(commands, args.mermaid)
+        else:
+            spot = Spotilab()
+            spot.fetch_library(cache_only=True)
+            spot.start_batch()
+            run_expressions(spot, commands, read_video_tracks, args.target)
+
+    elif args.subcommand == "batch":
+        from .batch import load_plan
+        commands = load_plan(args, parser)
+        buckets = sum(cmd.bucket for cmd in commands)
+        outputs = sum(c.publish and not c.bucket for c in commands)
+        summary = f"{outputs} playlists and {buckets} local genre buckets"
+        print(f"Validated {summary}")
         if args.compile_only and not args.yaml:
             print(f"Generated {args.output} for review")
+            if args.output.name == "playlist.yaml":
+                print(f"Generated {args.output.with_name('genre.yaml')} for review")
         if not args.compile_only:
             if args.maintain and args.cached:
                 parser.error("--maintain requires a fresh library")
@@ -414,10 +445,8 @@ if __name__ == "__main__":
             if args.maintain:
                 spot.maintain()
             spot.start_batch()
-            for number, command in enumerate(commands, 1):
-                print(f"[{number}/{len(commands)}]", end=" ", flush=True)
-                run_playlist(spot, command, parser)
-            print(f"Completed {len(commands)} playlists")
+            run_expressions(spot, commands, read_video_tracks)
+            print(f"Completed {summary}")
 
     elif args.subcommand == "show_track_info":
         # code to show track information

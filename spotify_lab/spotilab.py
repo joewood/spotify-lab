@@ -3,8 +3,8 @@ from typing import Literal, Tuple
 import numpy as np
 import pandas as pd
 
-from like_history import like_dates
-from spotidf import (
+from .like_history import like_dates
+from .spotidf import (
     SpotifyClient,
     TrackIndex,
 )
@@ -50,7 +50,7 @@ class Spotilab:
         self._client = SpotifyClient(library_write=library_write)
 
     def maintain(self):
-        from recordings import apply_cleanup, catalog_choices, purge_noise, resolve
+        from .recordings import apply_cleanup, catalog_choices, purge_noise, resolve
 
         choices, review = resolve(self._lib)
         planned = catalog_choices(self._client, self._lib, choices)
@@ -68,7 +68,7 @@ class Spotilab:
                 raise RuntimeError("Spotify library did not match verified cleanup")
 
     def start_batch(self):
-        from recordings import resolve
+        from .recordings import resolve
         choices, review = resolve(self._lib)
         print(f"Preferred saved recordings: {len(choices)}, for review: {len(review)}")
         self._index = TrackIndex(self._lib, blocked=[code for codes, _ in review for code in codes.split(" / ")])
@@ -241,20 +241,6 @@ class Spotilab:
             index = TrackIndex(self._lib, new_tracks_df)
             unique = ~new_tracks_df["track_uri"].map(index.key).duplicated()
             new_tracks_df = new_tracks_df.loc[unique].head(limit)
-        # if artists_like is not None and len(artists_like) > 0:
-        #     print(f"Artists like: {artists_like} with length of new_tracks_df: {len(new_tracks_df)} ")
-        #     artists_df = self._lib[(self._lib["artist"].isin(artists_like))]
-        #     artists_ids = artists_df["artist_id"].to_list()
-        #     artists_like_res = [self._client.fetch_artists_like(id).get("artists", []) for id in artists_ids]
-        #     artists_like_names = [r["name"] for sublist in artists_like_res for r in sublist]
-        #     # return the 2 most popular tracks for each artist in the names list from the dataframe in _lib
-        #     subart = [
-        #         self._lib[(self._lib["artist"] == name) | (self._lib["artist_1"] == name)]
-        #         for name in artists_like_names
-        #     ]
-        #     top5 = [suba.sort_values("popularity", ascending=False).head(2) for suba in subart]
-        #     # new_tracks_df = self._lib[(self._lib["artist"].isin(artists_like_names)) | (self._lib["artist_1"].isin(artists_like_names))]
-        #     new_tracks_df = pd.concat([new_tracks_df] + top5)
         return self._client.update_playlist(
             lib=self._lib,
             playlist_name=playlist_name,

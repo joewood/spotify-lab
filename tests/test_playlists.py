@@ -1,11 +1,11 @@
-import runpy
+from spotify_lab.cli import main
 import unittest
 from unittest.mock import Mock, patch
 
 import pandas as pd
 
-from spotidf import SpotifyClient, playlist_changes
-from spotilab import Spotilab
+from spotify_lab.spotidf import SpotifyClient, playlist_changes
+from spotify_lab.spotilab import Spotilab
 
 
 def tracks(*rows):
@@ -64,13 +64,13 @@ class PlaylistTests(unittest.TestCase):
         calls = self.client._spotify.playlist_add_items.call_args_list
         self.assertEqual([c.kwargs["position"] for c in calls], [0, 100, 200])
 
-    @patch("sys.argv", ["auto-list.py", "duplicates"])
-    @patch("spotilab.Spotilab")
+    @patch("sys.argv", ["spotify-lab", "duplicates"])
+    @patch("spotify_lab.cli.Spotilab")
     def test_duplicate_report_is_read_only(self, lab):
         lab.return_value._lib = pd.DataFrame([dict(artist="x", name="a", duration_ms=1,
                                                    track_uri="us", original_uri="uk")])
         with self.assertRaises(SystemExit):
-            runpy.run_path("auto-list.py", run_name="__main__")
+            main()
         self.assertEqual(lab.return_value._client.mock_calls, [])
 
     def test_cache_round_trip(self):
@@ -87,7 +87,7 @@ class PlaylistTests(unittest.TestCase):
         other = dict(song, id="uk", uri="spotify:track:uk", linked_from=None)
         api.playlist_items.return_value = dict(
             items=[dict(item=other, added_at="today"), dict(track=None)], next=None)
-        with TemporaryDirectory() as folder, patch("spotidf.CONFIG_ROOT", folder):
+        with TemporaryDirectory() as folder, patch("spotify_lab.spotidf.CONFIG_ROOT", folder):
             self.client._get_library_tracks()
             self.client._fetch_playlist_tracks("mix")
             lib = self.client._get_library_tracks(cache_only=True)
@@ -108,7 +108,7 @@ class PlaylistTests(unittest.TestCase):
             release_date_precision="year", album_type="album", genres=[])])
         self.client._playlists_cache[0].update(snapshot_id="one", items={"total": 1})
         api.playlist_items.return_value = dict(items=[], next=page["next"] + "&market=GB")
-        with TemporaryDirectory() as folder, patch("spotidf.CONFIG_ROOT", folder):
+        with TemporaryDirectory() as folder, patch("spotify_lab.spotidf.CONFIG_ROOT", folder):
             self.client._get_library_tracks()
             self.client._get_albums({"album"})
             self.client._fetch_playlist_tracks("mix")
@@ -158,7 +158,7 @@ class PlaylistTests(unittest.TestCase):
         self.client._playlists_cache[0].update(snapshot_id="one", items={"total": 1})
         self.client._playlists_cache.append(dict(name="later"))
         api.playlist_items.return_value = dict(items=[item], next=None)
-        with TemporaryDirectory() as folder, patch("spotidf.CONFIG_ROOT", folder):
+        with TemporaryDirectory() as folder, patch("spotify_lab.spotidf.CONFIG_ROOT", folder):
             root = Path(folder)
             for name in ("mytracks", "myalbums", "artists", "mix", "later", "unrelated"):
                 (root / f"{name}.parquet").write_bytes(b"stale")
@@ -176,11 +176,11 @@ class PlaylistTests(unittest.TestCase):
                 self.client.full_refresh()
             self.assertEqual(self.client._get_library_tracks(True).track_id.iloc[0], "t")
 
-    @patch("sys.argv", ["auto-list.py", "update-cache", "--full", "--playlist", "mix"])
-    @patch("spotilab.Spotilab")
+    @patch("sys.argv", ["spotify-lab", "update-cache", "--full", "--playlist", "mix"])
+    @patch("spotify_lab.cli.Spotilab")
     def test_full_refresh_cli(self, lab):
         with self.assertRaises(SystemExit) as result:
-            runpy.run_path("auto-list.py", run_name="__main__")
+            main()
         self.assertEqual(result.exception.code, 0)
         lab.return_value.full_refresh.assert_called_once_with(["mix"])
 
@@ -207,19 +207,20 @@ class PlaylistTests(unittest.TestCase):
         self.assertEqual(args["video_uris"], {"video"})
 
     def test_video_cli(self):
+        from spotify_lab.cli import read_video_tracks
         from pathlib import Path
         from tempfile import TemporaryDirectory
 
-        with TemporaryDirectory() as folder, patch("spotilab.Spotilab") as lab:
+        with TemporaryDirectory() as folder, patch("spotify_lab.cli.Spotilab") as lab:
             path = Path(folder) / "videos.txt"
             track = "a" * 22
             path.write_text(f"https://open.spotify.com/track/{track}?si=test\n{track}\n")
-            with patch("sys.argv", ["auto-list.py", "playlist", "Videos",
+            with patch("sys.argv", ["spotify-lab", "playlist", "Videos",
                                     "--video-only", "--video-file", str(path)]):
-                module = runpy.run_path("auto-list.py", run_name="__main__")
+                main()
             kwargs = lab.return_value.update_playlist.call_args.kwargs
             self.assertEqual(kwargs["video_uris"], {"spotify:track:" + track})
             for invalid in ("", "not-a-track"):
                 path.write_text(invalid)
                 with self.assertRaises(ValueError):
-                    module["read_video_tracks"](path)
+                    read_video_tracks(path)

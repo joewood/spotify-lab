@@ -11,3 +11,13 @@ dependencies = [
     "spotipy>=2.26.0",
     "werkzeug>=3.1.9",
 ]
+
+[project.scripts]
+spotify-lab = "spotify_lab.cli:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["spotify_lab"]

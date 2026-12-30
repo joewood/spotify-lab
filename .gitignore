@@ -22,3 +22,8 @@ update-pi.bat
 /daily.log
 /library-reviews.md
 /review.log
+/genre-report.md
+__pycache__/
+*.egg-info/
+/build/
+/dist/
