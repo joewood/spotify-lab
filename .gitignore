@@ -16,3 +16,5 @@ run.sh
 mcp.json
 .github/**/*.md
 update-pi.bat
+
+/spotify-videos.txt
