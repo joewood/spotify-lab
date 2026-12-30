@@ -10,7 +10,7 @@ from spotify_lab.spotilab import Spotilab
 
 
 def song(uri, date="2026-12-30", name="Song", original=None, code="USABC1234567"):
-    return dict(track_uri=uri, name=name, added_at=date, original_uri=original, isrc=code)
+    return {"track_uri": uri, "name": name, "added_at": date, "original_uri": original, "isrc": code}
 
 
 class LikeHistoryTests(TestCase):

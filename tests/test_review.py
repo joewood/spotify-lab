@@ -1,7 +1,7 @@
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
@@ -18,8 +18,8 @@ class ReviewTests(unittest.TestCase):
             plan = root / "genre.yaml"
             plan.write_text(" - name: Jazz\n   group: Genres\n   expression: 'genre:\"jazz\"'\n")
             data = pd.DataFrame([
-                dict(track_uri=str(i), original_uri=None, isrc=str(i), artist="Artist",
-                     name=str(i), artist_id=i, artist_id_1=None, album_id=1) for i in range(3)
+                {"track_uri": str(i), "original_uri": None, "isrc": str(i), "artist": "Artist",
+                     "name": str(i), "artist_id": i, "artist_id_1": None, "album_id": 1} for i in range(3)
             ])
             data.to_parquet(root / "mytracks.parquet")
             data.iloc[:1].to_parquet(root / "genres/genre-bucket-Jazz.parquet")
@@ -43,16 +43,16 @@ class ReviewTests(unittest.TestCase):
             plan = root / "plan.yaml"
             plan.write_text("- name: Test\n  expression: 'genre:\"folk\"'\n")
             frame = pd.DataFrame([
-                dict(name="Song", track_uri=str(i), original_uri=None, isrc=str(i), artist="Artist",
-                     artist_id="artist", artist_id_1=None, album_id="album", added_at=day)
+                {"name": "Song", "track_uri": str(i), "original_uri": None, "isrc": str(i), "artist": "Artist",
+                     "artist_id": "artist", "artist_id_1": None, "album_id": "album", "added_at": day}
                 for i, day in enumerate(["2026-03-01", "2026-02-01", "2026-02-28",
                                          "2026-03-15", "2026-03-10", "2026-01-31"])
             ])
             frame.to_parquet(root / "mytracks.parquet")
             frame.iloc[[3]].to_parquet(root / "Noise.parquet")
             frame.iloc[[4]].to_parquet(root / "Holiday Songs.parquet")
-            pd.DataFrame([dict(artist_id="artist", genres=["folk"])]).to_parquet(root / "artists.parquet")
-            pd.DataFrame([dict(album_id="album", album_genres=["folk"])]).to_parquet(root / "myalbums.parquet")
+            pd.DataFrame([{"artist_id": "artist", "genres": ["folk"]}]).to_parquet(root / "artists.parquet")
+            pd.DataFrame([{"album_id": "album", "album_genres": ["folk"]}]).to_parquet(root / "myalbums.parquet")
             result = digest(root, plan, pd.Timestamp("2026-03-29", tz="UTC"))
             self.assertIn("Latest 28 days: 1. Previous 28 days: 2.", result)
             self.assertIn("folk | 1 | 2 | 4 | True", result)

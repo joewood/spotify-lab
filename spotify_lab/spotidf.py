@@ -1,22 +1,22 @@
-from collections import Counter
-from copy import copy
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import logging
 import os
 import threading
 import webbrowser
+from collections import Counter
+from copy import copy
 from datetime import datetime
+from pathlib import Path
 from queue import Empty, Queue
-from typing import Any, List
+from tempfile import TemporaryDirectory
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse
 
 import pandas as pd
 from flask import Flask, request
-from werkzeug.serving import make_server
 from spotipy import Spotify
 from spotipy.cache_handler import CacheFileHandler
 from spotipy.oauth2 import SpotifyPKCE
+from werkzeug.serving import make_server
 
 MARKET = "US"
 
@@ -189,6 +189,9 @@ def playlist_changes(lib, target, existing, dedupe=True, video_uris=None, librar
 
 
 class SpotifyClient:
+    _cache_dir: Path
+    _history_root: Path
+
     def __init__(self, *, library_write=False) -> None:
         self.logger = logging.getLogger("spotidf.spotify_client")
         os.makedirs(CONFIG_ROOT, exist_ok=True)
@@ -231,9 +234,7 @@ class SpotifyClient:
         if artist_identifier.startswith("spotify:artist:"):
             return artist_identifier.split(":")[-1]
 
-        if artist_identifier.startswith("http://") or artist_identifier.startswith(
-            "https://"
-        ):
+        if artist_identifier.startswith(("http://", "https://")):
             parsed = urlparse(artist_identifier)
             if parsed.path.startswith("/artist/"):
                 return parsed.path.split("/")[-1]
@@ -330,12 +331,7 @@ class SpotifyClient:
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_TTY"):
             return True
 
-        if os.name != "nt" and not (
-            os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
-        ):
-            return True
-
-        return False
+        return bool(os.name != "nt" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")))
 
     def _next_market_page(self, page):
         # Preserve Spotify's pagination parameters even if the link omits market.
@@ -462,8 +458,7 @@ class SpotifyClient:
             if cache_only:
                 return df
         for id in df["album_id"].to_list():
-            if id in album_id_set:
-                album_id_set.remove(id)
+            album_id_set.discard(id)
         album_ids = list(album_id_set)
         if (len(album_ids)) == 0:
             return df
@@ -471,7 +466,7 @@ class SpotifyClient:
         # Get the user's library tracks
         for chunks in [album_ids[i : i + 20] for i in range(0, len(album_ids), 20)]:
             results = self._spotify.albums(chunks, market=MARKET)
-            page: List[dict[str, Any]] = []
+            page: list[dict[str, Any]] = []
             if results is None or len(results["albums"]) != len(chunks):
                 raise RuntimeError("Incomplete Spotify albums response")
             for item in results["albums"]:
@@ -578,17 +573,16 @@ class SpotifyClient:
                 cached_artist_id = self._normalize_artist_id_for_lookup(
                     artist_identifier
                 )
-                if cached_artist_id in clean_ids:
-                    clean_ids.remove(cached_artist_id)
+                clean_ids.discard(cached_artist_id)
         artist_ids = list(clean_ids)
         if (len(artist_ids)) == 0:
             return df
         print(f"Reading {len(artist_ids)} artists from Spotify")
         # Get the user's library tracks
-        artist_pages: List[pd.DataFrame] = []
+        artist_pages: list[pd.DataFrame] = []
         for chunks in [artist_ids[i : i + 50] for i in range(0, len(artist_ids), 50)]:
             results = self._spotify.artists(chunks)
-            artist_list: List[dict[str, Any]] = []
+            artist_list: list[dict[str, Any]] = []
             if results is None or len(results["artists"]) != len(chunks):
                 raise RuntimeError("Incomplete Spotify artists response")
             for item in results["artists"]:
@@ -648,12 +642,12 @@ class SpotifyClient:
         )
         return df
 
-    def _add_tracks(self, playlist_id: str, uris: List[str]):
+    def _add_tracks(self, playlist_id: str, uris: list[str]):
         clean_uris = [uri for uri in uris if isinstance(uri, str) and uri]
         for start in range(0, len(clean_uris), 100):
             self._spotify.playlist_add_items(playlist_id, clean_uris[start:start + 100], position=start)
 
-    def _delete_tracks(self, playlist_id: str, uris: List[str]):
+    def _delete_tracks(self, playlist_id: str, uris: list[str]):
         clean_uris = [uri for uri in uris if isinstance(uri, str) and uri]
         for chunks in [clean_uris[i : i + 100] for i in range(0, len(clean_uris), 100)]:
             self._spotify.playlist_remove_all_occurrences_of_items(playlist_id, chunks)
@@ -666,7 +660,7 @@ class SpotifyClient:
         )
         return self._fetch_named_playlist(name, force_update=True)
 
-    def fetch_playlists(self) -> List[dict[str, Any]]:
+    def fetch_playlists(self) -> list[dict[str, Any]]:
         """
         Fetches the user's playlists from Spotify and returns a list of dictionaries containing information about each playlist.
 
@@ -716,7 +710,7 @@ class SpotifyClient:
             results = self._next_market_page(results)
             tracks.extend(results["items"])
 
-        data: List[dict[str, Any]] = []
+        data: list[dict[str, Any]] = []
         for item in tracks:
             track = item.get("track") or item.get("item")
             if not track or not track.get("uri") or track.get("type", "track") != "track":
@@ -754,7 +748,7 @@ class SpotifyClient:
     ) -> set[str]:
         tracks_df = self._fetch_playlist_tracks(playlist_name, dirty_cache)
         if tracks_df is None or tracks_df.empty:
-            return set([])
+            return set()
         return set(tracks_df["track_uri"])
 
     def begin_batch(self, choices, index):
@@ -817,7 +811,7 @@ class SpotifyClient:
         lib: pd.DataFrame,
         playlist_name: str,
         new_tracks_df: pd.DataFrame,
-        description: str = None,
+        description: str | None = None,
         dedupe: bool = True,
         update_cache: bool = False,
         video_uris: set[str] | None = None,

@@ -1,9 +1,9 @@
 """Parse and evaluate playlist set expressions without executing user code."""
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 import json
 import operator
 import re
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 
@@ -11,9 +11,9 @@ from .like_history import like_dates
 
 
 def parse_date(value, now=None):
-    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    now = now or datetime.now(UTC).replace(tzinfo=None)
     if re.fullmatch(r"T-\d+M", value):
-        return (now - pd.DateOffset(months=int(value[2:-1]))).to_pydatetime()
+        return now - pd.DateOffset(months=int(value[2:-1]))
     if re.fullmatch(r"T-\d+", value):
         return now - timedelta(days=int(value[2:]))
     return datetime.strptime(value, "%Y-%m-%d")
@@ -121,7 +121,7 @@ class LibrarySets:
         self.keys = self.frame.track_uri.map(spot._index.key)
         self.all = set(self.keys)
         self.cache = {Source("library"): self.all}
-        self.now = datetime.now(timezone.utc).replace(tzinfo=None)
+        self.now = datetime.now(UTC).replace(tzinfo=None)
 
     def source(self, ref):
         if ref in self.cache:

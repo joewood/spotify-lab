@@ -2,9 +2,15 @@ from unittest import TestCase
 from unittest.mock import Mock
 
 from spotify_lab.batch import select, validate
-from spotify_lab.expressions import Source, dependencies, evaluate, parse_expression, run_expressions
-from tests.test_batch import library
+from spotify_lab.expressions import (
+    Source,
+    dependencies,
+    evaluate,
+    parse_expression,
+    run_expressions,
+)
 from spotify_lab.spotidf import TrackIndex
+from tests.test_batch import library
 
 
 def rule(name, expression, group="Mixes", **fields):

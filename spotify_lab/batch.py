@@ -1,8 +1,8 @@
 """Compile Markdown, validate typed references and order the combined plans."""
+import re
 from argparse import Namespace
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
-import re
 
 import yaml
 
@@ -18,13 +18,13 @@ def compile_rules(text):
         if not line:
             paragraph = False
         elif raw.startswith("    ") and job:
-            job["expression"] = (job["expression"] + "\n" + raw[4:].rstrip()).strip()
+            job["expression"] = (str(job["expression"]) + "\n" + raw[4:].rstrip()).strip()
             paragraph = False
         elif line.startswith("## "):
             group = line[3:].strip()
             job = None
         elif line.startswith("### "):
-            job = dict(name=line[4:].strip(), group=group, description=None, expression="")
+            job = {"name": line[4:].strip(), "group": group, "description": None, "expression": ""}
             jobs.append(job)
             paragraph = False
         elif job and line.startswith("Manual override"):
@@ -167,7 +167,7 @@ def print_graph(commands, mermaid=False):
 def read_plan(path):
     jobs = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     if not isinstance(jobs, list):
-        raise ValueError(f"Expected a list of rules in {path}")
+        raise TypeError(f"Expected a list of rules in {path}")
     if path.name == "genre.yaml" and any(
         not isinstance(job, dict) or job.get("group") != "Genres" for job in jobs
     ):

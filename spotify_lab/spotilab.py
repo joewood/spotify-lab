@@ -1,5 +1,6 @@
 from datetime import datetime
-from typing import Literal, Tuple
+from typing import Literal, cast
+
 import numpy as np
 import pandas as pd
 
@@ -12,9 +13,7 @@ from .spotidf import (
 
 def _genre_in_list(track_genres: list[str] | None, test_genres: list[str]):
     if track_genres is None or len(track_genres) == 0:
-        if "NONE" in test_genres:
-            return True
-        return False
+        return "NONE" in test_genres
     for test_genre in test_genres:
         if test_genre in track_genres:
             return True
@@ -39,14 +38,19 @@ def _merge_genres(
             album_genres if isinstance(album_genres, (list, np.ndarray)) else []
         )
         return list(genres)
-    except Exception as e:
+    except (TypeError, ValueError) as e:
         print("Error merging genres: " + track)
         print(e)
         return []
 
 
 class Spotilab:
-    def __init__(self, *, library_write=False):
+    _lib: pd.DataFrame
+    _client: SpotifyClient
+    _index: TrackIndex
+    _batch: bool
+
+    def __init__(self, *, library_write=False) -> None:
         self._client = SpotifyClient(library_write=library_write)
 
     def maintain(self):
@@ -54,9 +58,11 @@ class Spotilab:
 
         choices, review = resolve(self._lib)
         planned = catalog_choices(self._client, self._lib, choices)
-        print(f"Duplicate groups: {len(planned)}, skipped: {len(review)}, "
-              f"new likes: {sum(c.new_like for c in planned)}, "
-              f"for Noise: {sum(c.noise for c in planned)}")
+        print(
+            f"Duplicate groups: {len(planned)}, skipped: {len(review)}, "
+            f"new likes: {sum(c.new_like for c in planned)}, "
+            f"for Noise: {sum(c.noise for c in planned)}"
+        )
         purge_noise(self._client)
         if planned:
             try:
@@ -64,20 +70,35 @@ class Spotilab:
             finally:
                 self.fetch_library(cache_only=False)
             saved = set(self._lib.original_uri.fillna(self._lib.track_uri))
-            if any(c.keep not in saved or saved.intersection(c.remove) for c in planned):
+            if any(
+                c.keep not in saved or saved.intersection(c.remove) for c in planned
+            ):
                 raise RuntimeError("Spotify library did not match verified cleanup")
 
     def start_batch(self):
         from .recordings import resolve
+
         choices, review = resolve(self._lib)
         print(f"Preferred saved recordings: {len(choices)}, for review: {len(review)}")
-        self._index = TrackIndex(self._lib, blocked=[code for codes, _ in review for code in codes.split(" / ")])
+        self._index = TrackIndex(
+            self._lib,
+            blocked=[code for codes, _ in review for code in codes.split(" / ")],
+        )
         self._client.begin_batch(choices, self._index)
         self._lib = self._lib.copy()
-        self._lib["genres"] = self._lib.apply(
-            lambda row: _merge_genres(row["name"], row["genres"],
-                                      row["genres_artist1"], row["album_genres"]), axis=1
-        ) if not self._lib.empty else None
+        self._lib["genres"] = (
+            self._lib.apply(
+                lambda row: _merge_genres(
+                    row["name"],
+                    row["genres"],
+                    row["genres_artist1"],
+                    row["album_genres"],
+                ),
+                axis=1,
+            )
+            if not self._lib.empty
+            else None
+        )
         self._batch = True
 
     def full_refresh(self, playlists=()):
@@ -90,33 +111,29 @@ class Spotilab:
 
     def _exclude_playlists(
         self, df: pd.DataFrame, exclude_playlists: list[str], dirty_cache=False
-    ):
+    ) -> pd.DataFrame:
         if exclude_playlists is None or len(exclude_playlists) == 0:
             return df
-        uris = set(
-            [
-                uri
-                for playlist_name in exclude_playlists
-                for uri in self._client.playlist_identifiers(
-                    playlist_name, dirty_cache
-                )
-            ]
-        )
+        uris = {
+            uri
+            for playlist_name in exclude_playlists
+            for uri in self._client.playlist_identifiers(playlist_name, dirty_cache)
+        }
         index = getattr(self, "_index", None) or TrackIndex(df)
         mask = index.matches(df, uris)
         df = df.loc[~mask]
         return df
 
-    def _include_playlists(self, df: pd.DataFrame, include_playlists: list[str]):
+    def _include_playlists(
+        self, df: pd.DataFrame, include_playlists: list[str]
+    ) -> pd.DataFrame:
         if include_playlists is None or len(include_playlists) == 0:
             return df
-        uris = set(
-            [
-                uri
-                for playlist_name in include_playlists
-                for uri in self._client.playlist_identifiers(playlist_name)
-            ]
-        )
+        uris = {
+            uri
+            for playlist_name in include_playlists
+            for uri in self._client.playlist_identifiers(playlist_name)
+        }
         index = getattr(self, "_index", None) or TrackIndex(df)
         mask = index.matches(df, uris)
         df = df.loc[mask]
@@ -129,11 +146,8 @@ class Spotilab:
         exclude_holiday=True,
         exclude_noise=False,
         added_after=None,
-        released_between: Tuple[datetime | None, datetime | None] | None = None,
-        sort_key: Literal[
-            "popularity",
-            None,
-        ] = None,
+        released_between: tuple[datetime | None, datetime | None] | None = None,
+        sort_key: Literal["popularity"] | None = None,
         sort_ascending=False,
         limit: int | None = None,
         artists: list[str] | None = None,
@@ -148,7 +162,8 @@ class Spotilab:
         video_uris: set[str] | None = None,
         description: str | None = None,
     ):
-        new_tracks_df = self._lib if new_tracks_df is None else new_tracks_df
+        if new_tracks_df is None:
+            new_tracks_df = self._lib
 
         excluding = [*(exclude_playlists or [])]
 
@@ -162,85 +177,105 @@ class Spotilab:
 
         if not getattr(self, "_batch", False) and not new_tracks_df.empty:
             new_tracks_df = new_tracks_df.copy()
-            new_tracks_df.loc[:, "genres"] = new_tracks_df.apply(
-                lambda row: _merge_genres(
-                    row["name"], row["genres"], row["album_genres"], row["genres_artist1"]
-                ),
-                axis=1,
-            )
         if include_genres is not None and len(include_genres) > 0:
             mask = new_tracks_df["genres"].apply(
                 lambda genres: _genre_in_list(genres, include_genres)
             )
-            new_tracks_df = new_tracks_df.loc[mask]
+            new_tracks_df = cast(pd.DataFrame, new_tracks_df.loc[mask])
         if exclude_genres is not None and len(exclude_genres) > 0:
             mask = new_tracks_df["genres"].apply(
                 lambda genres: _genre_in_list(genres, exclude_genres)
             )
-            new_tracks_df = new_tracks_df.loc[~mask]
+            new_tracks_df = cast(pd.DataFrame, new_tracks_df.loc[~mask])
 
         if released_between is not None:
-            new_tracks_df = (
-                new_tracks_df.loc[
-                    (new_tracks_df["release_date"] >= released_between[0])
-                ]
-                if released_between[0] is not None
-                else new_tracks_df
-            )
-            new_tracks_df = (
-                new_tracks_df.loc[(new_tracks_df["release_date"] < released_between[1])]
-                if released_between[1] is not None
-                else new_tracks_df
-            )
+            if released_between[0] is not None:
+                new_tracks_df = cast(
+                    pd.DataFrame,
+                    new_tracks_df.loc[
+                        new_tracks_df["release_date"] >= released_between[0]
+                    ],
+                )
+            if released_between[1] is not None:
+                new_tracks_df = cast(
+                    pd.DataFrame,
+                    new_tracks_df.loc[
+                        new_tracks_df["release_date"] < released_between[1]
+                    ],
+                )
         if added_after is not None:
-            new_tracks_df = new_tracks_df.loc[
-                like_dates(new_tracks_df) >= pd.to_datetime(added_after, utc=True)
-            ]
+            new_tracks_df = cast(
+                pd.DataFrame,
+                new_tracks_df.loc[
+                    like_dates(new_tracks_df) >= pd.to_datetime(added_after, utc=True)
+                ],
+            )
 
         if artists is not None and len(artists) > 0:
             # filter the new_tracks_df dataframe to only include rows where the artist or artist_1 column is in the artists list
             if include_genres is not None and len(include_genres) > 0:
-                new_tracks_df = pd.concat(
-                    [
-                        new_tracks_df,
-                        self._lib[
-                            self._lib["artist"].isin(artists)
-                            | self._lib["artist_1"].isin(artists)
-                        ],
-                    ]
+                new_tracks_df = cast(
+                    pd.DataFrame,
+                    pd.concat(
+                        [
+                            new_tracks_df,
+                            self._lib[
+                                self._lib["artist"].isin(artists)
+                                | self._lib["artist_1"].isin(artists)
+                            ],
+                        ]
+                    ),
                 )
             else:
-                new_tracks_df = new_tracks_df[
-                    new_tracks_df["artist"].isin(artists)
-                    | new_tracks_df["artist_1"].isin(artists)
-                ]
-
+                new_tracks_df = cast(
+                    pd.DataFrame,
+                    new_tracks_df[
+                        new_tracks_df["artist"].isin(artists)
+                        | new_tracks_df["artist_1"].isin(artists)
+                    ],
+                )
 
         if albums is not None and len(albums) > 0:
-            new_tracks_df = pd.concat(
-                [new_tracks_df, self._lib[(self._lib["album"].isin(albums))]]
+            new_tracks_df = cast(
+                pd.DataFrame,
+                pd.concat(
+                    [new_tracks_df, self._lib[(self._lib["album"].isin(albums))]]
+                ),
             )
 
         if tracks is not None and len(tracks) > 0:
-            new_tracks_df = pd.concat(
-                [new_tracks_df, self._lib[(self._lib["name"].isin(tracks))]]
+            new_tracks_df = cast(
+                pd.DataFrame,
+                pd.concat([new_tracks_df, self._lib[(self._lib["name"].isin(tracks))]]),
             )
 
         if video_uris is not None:
             # Video availability is listing-specific, even with a shared ISRC.
             if not self._lib["track_uri"].isin(video_uris).any():
-                raise ValueError("No video listings match this library. Check the video file.")
-            new_tracks_df = new_tracks_df.loc[new_tracks_df["track_uri"].isin(video_uris)]
+                raise ValueError(
+                    "No video listings match this library. Check the video file."
+                )
+            new_tracks_df = cast(
+                pd.DataFrame,
+                new_tracks_df.loc[new_tracks_df["track_uri"].isin(video_uris)],
+            )
 
         if sort_key is not None:
             new_tracks_df = new_tracks_df.sort_values(
-                by=[sort_key, "first_liked_at" if "first_liked_at" in new_tracks_df else "added_at"],
-                ascending=sort_ascending
+                by=[
+                    sort_key,
+                    (
+                        "first_liked_at"
+                        if "first_liked_at" in new_tracks_df
+                        else "added_at"
+                    ),
+                ],
+                ascending=sort_ascending,
             )
         if limit is not None:
             index = TrackIndex(self._lib, new_tracks_df)
             unique = ~new_tracks_df["track_uri"].map(index.key).duplicated()
-            new_tracks_df = new_tracks_df.loc[unique].head(limit)
+            new_tracks_df = cast(pd.DataFrame, new_tracks_df.loc[unique].head(limit))
         return self._client.update_playlist(
             lib=self._lib,
             playlist_name=playlist_name,

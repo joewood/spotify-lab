@@ -42,6 +42,21 @@ and uncertain matches for review. Outside classical, a shared composition
 alone cannot establish a duplicate. This report does not change Spotify or
 automatic cleanup decisions.
 
+Use `uv run --locked spotify-lab clean-library --musicbrainz` for a preview
+restricted to isolated pairs confirmed by a common recording or classical
+work. The usual winner and playback checks still apply. For a specific
+reviewed pair use `clean-library --cross-isrc CODE1 CODE2`. This also permits
+a missing MusicBrainz entry for matching non-classical tracks with the same
+artist credits, normalized title and explicit flag within five seconds.
+Conflicting MusicBrainz evidence blocks that fallback.
+
+Append `--apply` to either preview command to change Liked Songs. The tool
+backs up the library, verifies the preferred listing and records approved
+Spotify URI links in `~/.spotilab/recording-links.json`. Keep that file with
+your first-like history. Subsequent syncs recognize both listings in Noise,
+discovery rules and ordinary duplicate cleanup. Run the preview on the
+machine that performs maintenance so it uses the same local files.
+
 ## Why Noise exists
 
 Spotify can list one recording on a single, an album and a compilation.

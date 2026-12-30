@@ -49,7 +49,7 @@ class Lookup:
 
 VARIANT = re.compile(
     r"\b(remix|mix|edit|arr|arranged|arrangement|rework\w*|reimagined|"
-    r"variation\w*|transcription|adaptation|excerpt|abridged|partial|medley|cover)\b", re.I
+    r"variation\w*|transcription|adaptation|excerpt|abridged|partial|medley|cover)\b", re.IGNORECASE
 )
 
 
@@ -87,7 +87,8 @@ def pair_evidence(group, lookup, *, reviewed=False):
     title = titles.iloc[0]
     if VARIANT.search(title):
         return False, "possible reinterpretation"
-    classical = any("classical" in tag for tags in group.genres for tag in tags)
+    classical = any("classical" in tag for tags in group.genres
+                    if pd.api.types.is_list_like(tags) for tag in tags)
     gap = group.duration_ms.max() - group.duration_ms.min()
     if not classical and gap > MAX_DURATION_GAP_MS:
         return False, "duration gap exceeds five seconds"
@@ -106,7 +107,7 @@ def cross_choices(library, lookup, pair=None):
     """Plan only isolated pairs. Never sweep unrelated duplicates into a scoped run."""
     from .recordings import resolve
     tracks = library.copy()
-    codes = tracks.isrc.str.upper()
+    codes = tracks.isrc.astype("string").str.upper()
     if pair:
         groups = [tracks[codes.isin(pair)]]
     else:
@@ -116,6 +117,8 @@ def cross_choices(library, lookup, pair=None):
     accepted, review = set(), []
     for group in groups:
         label = " / ".join(pair or sorted(group.isrc.dropna().unique()))
+        if len(group) == 2:
+            label += f" {group.iloc[0].artist} - {group.iloc[0]['name']}"
         ok, reason = pair_evidence(group, lookup, reviewed=bool(pair))
         if not ok:
             review.append((label, reason))

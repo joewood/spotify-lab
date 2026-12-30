@@ -1,25 +1,31 @@
-from pathlib import Path
-from spotify_lab.cli import main
-from tempfile import TemporaryDirectory
 import unittest
+from datetime import UTC, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import pandas as pd
 import yaml
 
 from spotify_lab.batch import compile_rules, compile_sources
-from datetime import datetime, timezone
-from spotify_lab.recordings import choose_winner, resolve, apply_cleanup, catalog_choices, expired_noise
+from spotify_lab.cli import main
+from spotify_lab.recordings import (
+    apply_cleanup,
+    catalog_choices,
+    choose_winner,
+    expired_noise,
+    resolve,
+)
 from spotify_lab.spotidf import SpotifyClient
 
 
 def library():
     return pd.DataFrame([
-        dict(track_uri="spotify:track:" + letter * 22, original_uri=None,
-             artist="Singer", artist_id="artist", artist_1=None, name="Song",
-             isrc="USABC1234567", album_type="album", duration_ms=180000,
-             is_playable=True, explicit=False, popularity=score, added_at="2020",
-             genres=["rock"], album_genres=[], genres_artist1=[])
+        {"track_uri": "spotify:track:" + letter * 22, "original_uri": None,
+             "artist": "Singer", "artist_id": "artist", "artist_1": None, "name": "Song",
+             "isrc": "USABC1234567", "album_type": "album", "duration_ms": 180000,
+             "is_playable": True, "explicit": False, "popularity": score, "added_at": "2020",
+             "genres": ["rock"], "album_genres": [], "genres_artist1": []}
         for letter, score in [("a", 22), ("b", 81)]
     ])
 
@@ -144,13 +150,13 @@ class BatchTests(unittest.TestCase):
 
     def test_catalog_promotion_and_noise_age(self):
         frame = library()
-        now = datetime(2026, 12, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 30, tzinfo=UTC)
         client = Mock()
         api = client._spotify
         uri = "spotify:track:" + "c" * 22
-        song = dict(uri=uri, name="Song", artists=[dict(id="artist")], popularity=99,
-                    duration_ms=180000, is_playable=True, album=dict(album_type="album"),
-                    explicit=False, external_ids=dict(isrc="USABC1234567"))
+        song = {"uri": uri, "name": "Song", "artists": [{"id": "artist"}], "popularity": 99,
+                    "duration_ms": 180000, "is_playable": True, "album": {"album_type": "album"},
+                    "explicit": False, "external_ids": {"isrc": "USABC1234567"}}
         api.search.return_value = {"tracks": {"items": [song]}}
         for day, expected in [(17, False), (16, True), (1, True)]:
             frame["added_at"] = [f"2026-12-{day:02d}", "2026-12-29"]
@@ -170,11 +176,11 @@ class BatchTests(unittest.TestCase):
         api.current_user_saved_tracks_delete.assert_called_once_with(list(frame.track_uri))
 
     def test_expire_only_entirely_old_noise_entries(self):
-        frame = pd.DataFrame(dict(track_uri=["old", "repeat", "repeat", "exact", "unknown"],
-                                  original_uri=["stored", None, None, None, None],
-                                  added_at=["2024-02-20", "2020-01-01", "2025-12-31",
-                                            "2025-12-30", None]))
-        self.assertEqual(expired_noise(frame, datetime(2026, 12, 30, tzinfo=timezone.utc)), ["stored"])
+        frame = pd.DataFrame({"track_uri": ["old", "repeat", "repeat", "exact", "unknown"],
+                                  "original_uri": ["stored", None, None, None, None],
+                                  "added_at": ["2024-02-20", "2020-01-01", "2025-12-31",
+                                            "2025-12-30", None]})
+        self.assertEqual(expired_noise(frame, datetime(2026, 12, 30, tzinfo=UTC)), ["stored"])
 
     def test_promote_once_and_accept_spotify_relink(self):
         from spotify_lab.spotidf import playlist_changes
@@ -263,10 +269,10 @@ class BatchTests(unittest.TestCase):
         frame["added_at"] = "2020-01-01"
         frame.loc[1, "duration_ms"] += 30000
         client = Mock()
-        song = dict(uri="spotify:track:" + "c" * 22, name="Song",
-                    artists=[dict(id="other")], popularity=99, explicit=False,
-                    duration_ms=180000, is_playable=True, album=dict(album_type="album"),
-                    external_ids=dict(isrc="USABC1234567"))
+        song = {"uri": "spotify:track:" + "c" * 22, "name": "Song",
+                    "artists": [{"id": "other"}], "popularity": 99, "explicit": False,
+                    "duration_ms": 180000, "is_playable": True, "album": {"album_type": "album"},
+                    "external_ids": {"isrc": "USABC1234567"}}
         client._spotify.search.return_value = {"tracks": {"items": [song]}}
         choices, _ = resolve(frame)
         self.assertEqual(catalog_choices(client, frame, choices)[0].keep, frame.track_uri.iloc[1])
@@ -302,7 +308,7 @@ class BatchTests(unittest.TestCase):
                 client = SpotifyClient.__new__(SpotifyClient)
                 client._spotify = Mock()
                 client._spotify.playlist.return_value = live
-                client._playlists_cache = [dict(name="Mix", id="x", description=cached)]
+                client._playlists_cache = [{"name": "Mix", "id": "x", "description": cached}]
                 client._fetch_playlist_tracks = Mock(return_value=library().head(1))
                 for _ in range(2):
                     client.update_playlist(library(), "Mix", library().head(1), description="Draft")

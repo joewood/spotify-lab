@@ -1,23 +1,29 @@
 """Choose among saved releases. Only remove distinct, verified saved IDs."""
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+
 import re
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 
-
 MAX_DURATION_GAP_MS = 5_000
 _CREDIT = re.compile(
-    r'(?:\s+[-\u2013\u2014]\s+(.+)|\s*\(([^()]+)\)|\s*\[([^\[\]]+)\])$'
+    r"(?:\s+[-\u2013\u2014]\s+(.+)|\s*\(([^()]+)\)|\s*\[([^\[\]]+)\])$"
 )
-_VERSION = re.compile(r"\b(live|remix|mix|edit|version|demo|acoustic|instrumental|extended|alternate)\b")
+_VERSION = re.compile(
+    r"\b(live|remix|mix|edit|version|demo|acoustic|instrumental|extended|alternate)\b"
+)
 
 
 def recording_title(title):
     """Ignore a trailing film credit without changing the displayed track name."""
     if not isinstance(title, str):
         return ""
-    text = " ".join(title.casefold().translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\"")).split())
+    text = " ".join(
+        title.casefold()
+        .translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\""))
+        .split()
+    )
     match = _CREDIT.search(text)
     if match and match.start() > 0:
         credit = next(part for part in match.groups() if part)
@@ -25,7 +31,7 @@ def recording_title(title):
             re.fullmatch(r'from (?:the )?"[^"]+"', credit)
             or re.search(r"\b(?:soundtrack|ost|motion picture|film score)\b", credit)
         ):
-            return text[:match.start()].strip()
+            return text[: match.start()].strip()
     return text
 
 
@@ -54,13 +60,23 @@ def choose_winner(group: pd.DataFrame) -> tuple[str | None, str]:
     codes = group.isrc.astype("string").str.strip().str.upper()
     if not codes.str.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", na=False).all():
         reasons.append("invalid ISRC")
-    if not group.track_uri.str.fullmatch(r"spotify:track:[A-Za-z0-9]{22}", na=False).all():
+    if not group.track_uri.str.fullmatch(
+        r"spotify:track:[A-Za-z0-9]{22}", na=False
+    ).all():
         reasons.append("invalid playable URI")
     if group.artist_id.isna().any():
         reasons.append("missing artist IDs")
-    if "explicit" not in group or group.explicit.isna().any() or group.explicit.nunique() != 1:
+    if (
+        "explicit" not in group
+        or group.explicit.isna().any()
+        or group.explicit.nunique() != 1
+    ):
         reasons.append("different or missing explicit flags")
-    if "is_playable" not in group or group.is_playable.isna().any() or not group.is_playable.all():
+    if (
+        "is_playable" not in group
+        or group.is_playable.isna().any()
+        or not group.is_playable.all()
+    ):
         reasons.append("unplayable or unknown availability")
 
     # Different credits and titles can refer to exactly the same Spotify listing.
@@ -69,20 +85,29 @@ def choose_winner(group: pd.DataFrame) -> tuple[str | None, str]:
     if not titles.all():
         reasons.append("missing title")
     for _, part in group.groupby(codes):
-        if part.track_uri.nunique() > 1 and part.name.map(recording_title).nunique() > 1:
+        if (
+            part.track_uri.nunique() > 1
+            and part.name.map(recording_title).nunique() > 1
+        ):
             reasons.append("different titles")
             break
     if codes.nunique() > 1:
         from .spotidf import TrackIndex
+
         index = TrackIndex(group.drop(columns=["original_uri"], errors="ignore"))
         if group.track_uri.map(index.key).nunique() != 1:
             reasons.append("unlinked ISRCs")
-        if "linked_uris" in group and group.linked_uris.notna().any() and (
-            titles.nunique() != 1 or group.artist_id.nunique() != 1
+        if (
+            "linked_uris" in group
+            and group.linked_uris.notna().any()
+            and (titles.nunique() != 1 or group.artist_id.nunique() != 1)
         ):
             reasons.append("linked listings disagree on artist or title")
 
-    scores = pd.to_numeric(group.get("popularity", pd.Series(index=group.index, dtype=float)), errors="coerce")
+    scores = pd.to_numeric(
+        group.get("popularity", pd.Series(index=group.index, dtype=float)),
+        errors="coerce",
+    )
     leaders = scores.eq(scores.max()).fillna(False)
     decisive = scores.notna().all() and leaders.sum() == 1
     conflict = group.artist_id.nunique() > 1 or codes.nunique() > 1
@@ -95,9 +120,18 @@ def choose_winner(group: pd.DataFrame) -> tuple[str | None, str]:
     else:
         gap = group.duration_ms.max() - group.duration_ms.min()
         long_gap = gap > MAX_DURATION_GAP_MS
-        if long_gap and group.track_uri.nunique() > 1:
-            if not decisive or group.loc[leaders, "duration_ms"].iloc[0] <= group.loc[~leaders, "duration_ms"].max():
-                reasons.append(f"duration gap {gap / 1000:.3f}s without a longer popularity winner")
+        if (
+            long_gap
+            and group.track_uri.nunique() > 1
+            and (
+                not decisive
+                or group.loc[leaders, "duration_ms"].iloc[0]
+                <= group.loc[~leaders, "duration_ms"].max()
+            )
+        ):
+            reasons.append(
+                f"duration gap {gap / 1000:.3f}s without a longer popularity winner"
+            )
     if reasons:
         return None, ", ".join(reasons)
 
@@ -105,33 +139,36 @@ def choose_winner(group: pd.DataFrame) -> tuple[str | None, str]:
     def rank(row):
         score = getattr(row, "popularity", None)
         return (
-            -float(score) if pd.notna(score) else 1,
+            -float(score) if score is not None and pd.notna(score) else 1,
             saved_uri(row) != row.track_uri,
-            str(getattr(row, "added_at", "")), saved_uri(row), row.track_uri,
+            str(getattr(row, "added_at", "")),
+            saved_uri(row),
+            row.track_uri,
         )
 
-    winner = min(group.itertuples(index=False), key=rank)
+    winner = group.iloc[min(range(len(group)), key=lambda i: rank(group.iloc[i]))]
     if long_gap and group.track_uri.nunique() > 1:
         reason = "longest and most popular"
     elif decisive:
         reason = "highest popularity"
     else:
         reason = "listing tie-break"
-    return winner.track_uri, reason
+    uri = winner.track_uri
+    return (None if pd.isna(uri) else str(uri), reason)
 
 
 def resolve(library):
     """Group liked IDs by recording code and Spotify's playable URI."""
     from .spotidf import TrackIndex
+
     choices = []
     review = []
-    codes = library["isrc"].astype("string").str.strip().str.upper()
     stored = library["original_uri"].fillna(library["track_uri"])
     ambiguous = set(stored[stored.duplicated(keep=False)])
     index = TrackIndex(library.drop(columns=["original_uri"], errors="ignore"))
     keys = library.track_uri.map(index.key)
     candidates = library.loc[keys.duplicated(keep=False)]
-    for _, group in candidates.groupby(candidates.track_uri.map(index.key)):
+    for _, group in candidates.groupby(keys.loc[candidates.index]):
         ids = set(group.original_uri.fillna(group.track_uri))
         if len(ids) < 2:
             continue
@@ -141,24 +178,44 @@ def resolve(library):
         uri, reason = choose_winner(group)
         if ids & ambiguous:
             uri, reason = None, "repeated saved ID"
-        if any(not isinstance(i, str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}", i) for i in ids):
+        if any(
+            not isinstance(i, str)
+            or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}", i)
+            for i in ids
+        ):
             uri, reason = None, "invalid saved URI"
         if uri is None:
             review.append((code, f"{label} ({reason})"))
             continue
         # Prefer the direct saved ID when several likes relink to the winner.
-        keep = uri if uri in ids else min(
-            saved_uri(row) for row in group.itertuples(index=False) if row.track_uri == uri
+        keep = (
+            uri
+            if uri in ids
+            else min(
+                saved_uri(row)
+                for row in group.itertuples(index=False)
+                if row.track_uri == uri
+            )
         )
-        choices.append(Choice(code, label, uri, keep, tuple(sorted(ids - {keep})), tuple(group.track_uri)))
+        choices.append(
+            Choice(
+                code,
+                label,
+                uri,
+                keep,
+                tuple(sorted(ids - {keep})),
+                tuple(group.track_uri),
+            )
+        )
     return choices, review
 
 
 def catalog_choices(client, library, choices, now=None):
     """Expand each saved group with US releases, then use the same decision rule."""
-    from .spotidf import MARKET
     from .like_history import like_dates
-    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=14)
+    from .spotidf import MARKET
+
+    cutoff = (now or datetime.now(UTC)) - timedelta(days=14)
     planned = []
     saved = library.original_uri.fillna(library.track_uri)
     stored = set(saved)
@@ -172,27 +229,40 @@ def catalog_choices(client, library, choices, now=None):
             )["tracks"]
             while True:
                 for track in results["items"]:
-                    if (not track or not track.get("is_playable") or not track.get("artists")
-                            or not track.get("uri") or track["uri"] in choice.listings
-                            or (track.get("external_ids") or {}).get("isrc", "").upper() != code):
+                    if (
+                        not track
+                        or not track.get("is_playable")
+                        or not track.get("artists")
+                        or not track.get("uri")
+                        or track["uri"] in choice.listings
+                        or (track.get("external_ids") or {}).get("isrc", "").upper()
+                        != code
+                    ):
                         continue
-                    candidate = dict(
-                        track_uri=track["uri"], original_uri=None, artist_id=track["artists"][0]["id"],
-                        name=track.get("name"), isrc=code, duration_ms=track.get("duration_ms"),
-                        explicit=track.get("explicit"), is_playable=True, popularity=track.get("popularity"),
-                        added_at="9999",
-                    )
+                    candidate = {
+                        "track_uri": track["uri"],
+                        "original_uri": None,
+                        "artist_id": track["artists"][0]["id"],
+                        "name": track.get("name"),
+                        "isrc": code,
+                        "duration_ms": track.get("duration_ms"),
+                        "explicit": track.get("explicit"),
+                        "is_playable": True,
+                        "popularity": track.get("popularity"),
+                        "added_at": "9999",
+                    }
                     extra[track["uri"]] = candidate
                 if not results.get("next"):
                     break
                 results = client._next_market_page(results)["tracks"]
 
-        def combined(rows):
+        def combined(rows, group=group):
             return pd.concat([group, pd.DataFrame(rows)], ignore_index=True)
 
         # A catalog collision must not disqualify verified saved copies.
         eligible = [
-            row for row in extra.values()
+            row
+            for row in extra.values()
             if choose_winner(combined([row]))[0] == row["track_uri"]
         ]
         keep, _ = choose_winner(combined(eligible) if eligible else group)
@@ -204,8 +274,18 @@ def catalog_choices(client, library, choices, now=None):
         oldest = like_dates(group).min()
         if pd.isna(oldest):
             raise ValueError(f"Missing saved date for {choice.label}")
-        planned.append(Choice(choice.code, choice.label, keep, keep, tuple(sorted(ids - {keep})),
-                              choice.listings, new, new and oldest <= cutoff))
+        planned.append(
+            Choice(
+                choice.code,
+                choice.label,
+                keep,
+                keep,
+                tuple(sorted(ids - {keep})),
+                choice.listings,
+                new,
+                new and oldest <= cutoff,
+            )
+        )
     return planned
 
 
@@ -213,7 +293,7 @@ def expired_noise(tracks, now=None):
     """Delete by stored URI only when all occurrences have expired."""
     if tracks.empty:
         return []
-    cutoff = pd.Timestamp(now or datetime.now(timezone.utc)) - pd.DateOffset(years=1)
+    cutoff = (now or datetime.now(UTC)) - pd.DateOffset(years=1)
     dates = pd.to_datetime(tracks.added_at, utc=True, errors="coerce", format="mixed")
     stored = tracks.original_uri.fillna(tracks.track_uri)
     expired = (dates < cutoff).groupby(stored, sort=False).all()
@@ -239,10 +319,15 @@ def apply_cleanup(client, library, choices):
     if not choices:
         return
     api = client._spotify
-    path = client.cache_dir / ("liked-backup-" + datetime.now(timezone.utc).strftime(
-        "%Y%m%dT%H%M%S%fZ") + ".json")
-    backup = library[["track_uri", "original_uri", "added_at", "isrc", "name", "artist"]]
-    path.write_text(backup.to_json(orient="records", force_ascii=False), encoding="utf-8")
+    path = client.cache_dir / (
+        "liked-backup-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ") + ".json"
+    )
+    backup = library[
+        ["track_uri", "original_uri", "added_at", "isrc", "name", "artist"]
+    ]
+    path.write_text(
+        backup.to_json(orient="records", force_ascii=False), encoding="utf-8"
+    )
     print(f"Saved library backup to {path}")
     all_ids = [uri for c in choices for uri in (c.keep, *c.remove)]
     if len(set(all_ids)) != len(all_ids):
@@ -265,19 +350,28 @@ def apply_cleanup(client, library, choices):
             raise ValueError(f"Invalid cleanup group {choice.code}")
         expected = [not choice.new_like] + [True] * len(choice.remove)
         if api.current_user_saved_tracks_contains(uris) != expected:
-            raise RuntimeError(f"Saved IDs changed for {choice.label}. Refresh and retry.")
+            raise RuntimeError(
+                f"Saved IDs changed for {choice.label}. Refresh and retry."
+            )
         if choice.new_like:
             api.current_user_saved_tracks_add([choice.keep])
             if api.current_user_saved_tracks_contains(uris) != [True] * len(uris):
                 raise RuntimeError(f"Could not verify new like for {choice.label}")
         if "linked_uris" in library:
-            members = library.loc[library.track_uri.isin(choice.listings), "linked_uris"].dropna()
+            members = library.loc[
+                library.track_uri.isin(choice.listings), "linked_uris"
+            ].dropna()
             if not members.empty:
                 from .like_history import remember_links
+
                 remember_links(client.cache_dir, [choice.keep, *choice.listings])
         api.current_user_saved_tracks_delete(list(choice.remove))
-        if api.current_user_saved_tracks_contains(uris) != [True] + [False] * len(choice.remove):
-            raise RuntimeError(f"Could not verify {choice.label}. Check Liked Songs and {path}.")
+        if api.current_user_saved_tracks_contains(uris) != [True] + [False] * len(
+            choice.remove
+        ):
+            raise RuntimeError(
+                f"Could not verify {choice.label}. Check Liked Songs and {path}."
+            )
         print(f"Kept {choice.keep} for {choice.label}")
 
 

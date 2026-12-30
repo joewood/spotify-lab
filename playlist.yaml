@@ -18,7 +18,8 @@
   expression: |-
     (library & added-after:T-6M)
     - playlist:"New In Review (A)"
-    - playlist:"Classical"
+    - genre-bucket:"Guitarra Clasica"
+    - genre-bucket:"Classical Music"
     - playlist:"Noise"
     - playlist:"Holiday Songs"
 - name: Good Year

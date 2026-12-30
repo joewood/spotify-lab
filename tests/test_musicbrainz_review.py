@@ -1,12 +1,13 @@
-from tempfile import TemporaryDirectory
+from email.message import Message
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
-from spotify_lab.musicbrainz_review import Lookup, evidence, cross_choices
-from spotify_lab.recordings import apply_cleanup, resolve
 from spotify_lab.like_history import with_first_likes
+from spotify_lab.musicbrainz_review import Lookup, cross_choices, evidence
+from spotify_lab.recordings import apply_cleanup, resolve
 from spotify_lab.spotidf import playlist_changes
 from tests.test_batch import library
 
@@ -73,7 +74,7 @@ class MusicBrainzTests(TestCase):
 
     @patch("spotify_lab.musicbrainz_review.urlopen")
     def test_outage_stops_requests_without_caching_failure(self, fetch):
-        fetch.side_effect = HTTPError("url", 503, "busy", {}, None)
+        fetch.side_effect = HTTPError("url", 503, "busy", Message(), None)
         with TemporaryDirectory() as folder:
             lookup = Lookup(Path(folder))
             self.assertEqual(lookup("US2S72249005"), [])

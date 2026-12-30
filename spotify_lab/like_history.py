@@ -8,7 +8,6 @@ from pyarrow import ArrowInvalid
 
 from .recordings import recording_title
 
-
 HISTORY = "first-likes.parquet"
 LINKS = "recording-links.json"
 FIELDS = ["track_uri", "original_uri", "isrc", "name", "added_at"]

@@ -1,14 +1,13 @@
 """Build a read-only library digest without a Spotify client or credentials."""
-from collections import Counter
 import os
 import subprocess
 import tempfile
+from collections import Counter
 
 import pandas as pd
 
 from .batch import read_plan
 from .expressions import dependencies, parse_expression
-
 from .like_history import like_dates, with_first_likes
 from .recordings import resolve
 from .spotidf import TrackIndex
