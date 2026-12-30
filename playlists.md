@@ -40,6 +40,9 @@ The last six months of discoveries, once they've had their turn on New In Review
 A rolling year of new releases, all the way from yesterday back to this time last year.
 
     (library & released-after:T-365)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Holiday Songs"
 
 ## Recent releases
@@ -160,12 +163,6 @@ Duran Duran on the dance floor, with a detour into Arcadia.
     (artist:"Duran Duran" | artist:"Arcadia")
     - playlist:"Holiday Songs"
 
-### Doves
-
-Big skies, big choruses and a little Manchester rain. My Doves collection.
-
-    artist:"Doves"
-    - playlist:"Holiday Songs"
 
 ### Michael Jackson
 
@@ -203,12 +200,12 @@ The four Beatles, their solo years, Wings and a little help from George Martin.
 
     (artist:"The Beatles" | artist:"Paul McCartney" | artist:"John Lennon"
      | artist:"Ringo Starr" | artist:"George Harrison" | artist:"Wings"
-     | artist:"George Martin")
-    - playlist:"Holiday Songs"
-    | (album:"Across The Universe" | album:"Instant Karma" | album:"Abbey Road"
+     | artist:"George Martin"
+     | album:"Across The Universe" | album:"Instant Karma" | album:"Abbey Road"
      | album:"Beatles" | track:"Hard Day" | track:"Got to Get You Into My Life"
      | track:"Dear Prudence" | track:"Strawberry Fields" | track:"Maybe I'm Amazed"
      | track:"Golden Slumbers" | track:"Here Comes the Sun" | track:"A Day in the Life")
+    - playlist:"Holiday Songs"
 
 ### Queen & Bowie
 
@@ -238,19 +235,6 @@ From bright early synths to the darker end of the dance floor with Depeche Mode.
     artist:"Depeche Mode"
     - playlist:"Holiday Songs"
 
-### Madonna
-
-Madonna through the years. A different sound for practically every trip to the dance floor.
-
-    artist:"Madonna"
-    - playlist:"Holiday Songs"
-
-### Ludovico Einaudi
-
-A little space between the notes. Piano and strings from Ludovico Einaudi.
-
-    artist:"Ludovico Einaudi"
-    - playlist:"Holiday Songs"
 
 ### Blur vs Oasis
 
@@ -268,12 +252,6 @@ That voice, from the synths of Yazoo to Alison Moyet's solo records.
     (artist:"Alison Moyet" | artist:"Yazoo")
     - playlist:"Holiday Songs"
 
-### Pink Floyd
-
-Headphones on, lights low. A wander through the Pink Floyd collection.
-
-    artist:"Pink Floyd"
-    - playlist:"Holiday Songs"
 
 ### Bubble Grunge 2
 
@@ -295,17 +273,18 @@ The whole December collection, from the first hint of winter to the last of the 
 
 Winter music for strings, voices and orchestra, with a little classical guitar by the fire.
 
-    ((playlist:"December Songs" | playlist:"Holiday Songs") & (genre:"orchestra" | genre:"orchestral" | genre:"symphony" | genre:"post-romantic era"
-     | genre:"classical" | genre:"orchestral soundtrack" | genre:"soundtrack"
-     | genre:"guitarra clasica" | genre:"british modern classical"
-     | genre:"german romanticism" | genre:"string quartet" | genre:"russian romanticism"
-     | genre:"ukrainian classical" | genre:"classical guitar"))
+    (playlist:"December Songs" | playlist:"Holiday Songs") & (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
 
 ### December This Year
 
 New to my December collection in the last 370 days, however old the recording.
 
     ((playlist:"December Songs" | playlist:"Holiday Songs") & added-after:T-370)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Noise"
 
 ### December New
@@ -313,6 +292,9 @@ New to my December collection in the last 370 days, however old the recording.
 Recent additions to the holiday songbook, released within the past 600 days.
 
     ((playlist:"December Songs" | playlist:"Holiday Songs") & released-after:T-600)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Noise"
 
 ### December Classics
@@ -320,6 +302,9 @@ Recent additions to the holiday songbook, released within the past 600 days.
 Christmas and winter favourites released before 1990, with the orchestral selections kept for December Classical.
 
     ((playlist:"December Songs" | playlist:"Holiday Songs") & released-before:1990-01-01)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"December Classical (A)"
 
 ### December Pop
@@ -327,26 +312,17 @@ Christmas and winter favourites released before 1990, with the orchestral select
 The pop side of December, with the classical pieces and Christmas variations set aside.
 
     (playlist:"December Songs" | playlist:"Holiday Songs")
-    - playlist:"December Classical (A)"
-    - playlist:"Variations on a Christmas Theme"
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
 
 ### December New Pop
 
 The latest two Christmas seasons and a little change. December pop released in the last 740 days.
 
     ((playlist:"December Songs" | playlist:"Holiday Songs") & released-after:T-740)
-    - playlist:"December Classical (A)"
-    - playlist:"Variations on a Christmas Theme"
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Noise"
 
-### Christmas Orphans
-
-The Christmas songs that slipped through the cracks of my other festive mixes. Every one deserves a home.
-
-    (playlist:"December Songs" | playlist:"Holiday Songs")
-    - playlist:"Christmas Blanket"
-    - playlist:"Gen Xmas 🎄"
-    - playlist:"Variations on a Christmas Theme"
-    - playlist:"Modern Indie Christmas"
-    - playlist:"Christmas Classics"
-    - playlist:"December Chill"

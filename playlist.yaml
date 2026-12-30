@@ -27,6 +27,9 @@
   description: A rolling year of new releases, all the way from yesterday back to this time last year.
   expression: |-
     (library & released-after:T-365)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Holiday Songs"
 - name: New Mix Takes
   group: Recent releases
@@ -128,12 +131,6 @@
   expression: |-
     (artist:"Duran Duran" | artist:"Arcadia")
     - playlist:"Holiday Songs"
-- name: Doves
-  group: Artists
-  description: Big skies, big choruses and a little Manchester rain. My Doves collection.
-  expression: |-
-    artist:"Doves"
-    - playlist:"Holiday Songs"
 - name: Michael Jackson
   group: Artists
   description: A family affair with Michael, Janet, The Jacksons and The Jackson 5.
@@ -166,12 +163,12 @@
   expression: |-
     (artist:"The Beatles" | artist:"Paul McCartney" | artist:"John Lennon"
      | artist:"Ringo Starr" | artist:"George Harrison" | artist:"Wings"
-     | artist:"George Martin")
-    - playlist:"Holiday Songs"
-    | (album:"Across The Universe" | album:"Instant Karma" | album:"Abbey Road"
+     | artist:"George Martin"
+     | album:"Across The Universe" | album:"Instant Karma" | album:"Abbey Road"
      | album:"Beatles" | track:"Hard Day" | track:"Got to Get You Into My Life"
      | track:"Dear Prudence" | track:"Strawberry Fields" | track:"Maybe I'm Amazed"
      | track:"Golden Slumbers" | track:"Here Comes the Sun" | track:"A Day in the Life")
+    - playlist:"Holiday Songs"
 - name: Queen & Bowie
   group: Artists
   description: Freddie Mercury and David Bowie share the bill. Queen bring the harmonies.
@@ -196,18 +193,6 @@
   expression: |-
     artist:"Depeche Mode"
     - playlist:"Holiday Songs"
-- name: Madonna
-  group: Artists
-  description: Madonna through the years. A different sound for practically every trip to the dance floor.
-  expression: |-
-    artist:"Madonna"
-    - playlist:"Holiday Songs"
-- name: Ludovico Einaudi
-  group: Artists
-  description: A little space between the notes. Piano and strings from Ludovico Einaudi.
-  expression: |-
-    artist:"Ludovico Einaudi"
-    - playlist:"Holiday Songs"
 - name: Blur vs Oasis
   group: Artists
   description: The Britpop rivalry continues into the solo years, with Beady Eye, High Flying Birds and Gorillaz joining in.
@@ -221,12 +206,6 @@
   description: That voice, from the synths of Yazoo to Alison Moyet's solo records.
   expression: |-
     (artist:"Alison Moyet" | artist:"Yazoo")
-    - playlist:"Holiday Songs"
-- name: Pink Floyd
-  group: Artists
-  description: Headphones on, lights low. A wander through the Pink Floyd collection.
-  expression: |-
-    artist:"Pink Floyd"
     - playlist:"Holiday Songs"
 - name: Bubble Grunge 2
   group: Artists
@@ -243,52 +222,50 @@
   group: Holidays
   description: Winter music for strings, voices and orchestra, with a little classical guitar by the fire.
   expression: |-
-    ((playlist:"December Songs" | playlist:"Holiday Songs") & (genre:"orchestra" | genre:"orchestral" | genre:"symphony" | genre:"post-romantic era"
-     | genre:"classical" | genre:"orchestral soundtrack" | genre:"soundtrack"
-     | genre:"guitarra clasica" | genre:"british modern classical"
-     | genre:"german romanticism" | genre:"string quartet" | genre:"russian romanticism"
-     | genre:"ukrainian classical" | genre:"classical guitar"))
+    (playlist:"December Songs" | playlist:"Holiday Songs") & (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
 - name: December This Year
   group: Holidays
   description: New to my December collection in the last 370 days, however old the recording.
   expression: |-
     ((playlist:"December Songs" | playlist:"Holiday Songs") & added-after:T-370)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Noise"
 - name: December New
   group: Holidays
   description: Recent additions to the holiday songbook, released within the past 600 days.
   expression: |-
     ((playlist:"December Songs" | playlist:"Holiday Songs") & released-after:T-600)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Noise"
 - name: December Classics
   group: Holidays
   description: Christmas and winter favourites released before 1990, with the orchestral selections kept for December Classical.
   expression: |-
     ((playlist:"December Songs" | playlist:"Holiday Songs") & released-before:1990-01-01)
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"December Classical (A)"
 - name: December Pop
   group: Holidays
   description: The pop side of December, with the classical pieces and Christmas variations set aside.
   expression: |-
     (playlist:"December Songs" | playlist:"Holiday Songs")
-    - playlist:"December Classical (A)"
-    - playlist:"Variations on a Christmas Theme"
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
 - name: December New Pop
   group: Holidays
   description: The latest two Christmas seasons and a little change. December pop released in the last 740 days.
   expression: |-
     ((playlist:"December Songs" | playlist:"Holiday Songs") & released-after:T-740)
-    - playlist:"December Classical (A)"
-    - playlist:"Variations on a Christmas Theme"
+    - (genre-bucket:"Guitarra Clasica"
+    | genre-bucket:"Classical Music"
+    | genre-bucket:"Movies"   )
     - playlist:"Noise"
-- name: Christmas Orphans
-  group: Holidays
-  description: The Christmas songs that slipped through the cracks of my other festive mixes. Every one deserves a home.
-  expression: |-
-    (playlist:"December Songs" | playlist:"Holiday Songs")
-    - playlist:"Christmas Blanket"
-    - playlist:"Gen Xmas 🎄"
-    - playlist:"Variations on a Christmas Theme"
-    - playlist:"Modern Indie Christmas"
-    - playlist:"Christmas Classics"
-    - playlist:"December Chill"
