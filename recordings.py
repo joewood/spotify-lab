@@ -103,13 +103,12 @@ def choose_winner(group: pd.DataFrame) -> tuple[str | None, str]:
     if reasons:
         return None, ", ".join(reasons)
 
-    # Preserve an existing direct like on ties, then prefer albums and older likes.
+    # On ties prefer direct listings, then older likes, regardless of release type.
     def rank(row):
         score = getattr(row, "popularity", None)
         return (
             -float(score) if pd.notna(score) else 1,
             saved_uri(row) != row.track_uri,
-            {"album": 0, "single": 1}.get(getattr(row, "album_type", None), 2),
             str(getattr(row, "added_at", "")), saved_uri(row), row.track_uri,
         )
 
@@ -183,7 +182,7 @@ def catalog_choices(client, library, choices, now=None):
                         track_uri=track["uri"], original_uri=None, artist_id=track["artists"][0]["id"],
                         name=track.get("name"), isrc=code, duration_ms=track.get("duration_ms"),
                         explicit=track.get("explicit"), is_playable=True, popularity=track.get("popularity"),
-                        album_type=track["album"]["album_type"], added_at="9999",
+                        added_at="9999",
                     )
                     extra[track["uri"]] = candidate
                 if not results.get("next"):

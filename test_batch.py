@@ -314,3 +314,15 @@ Local note only.
     def test_reject_two_description_sources(self):
         with self.assertRaises(ValueError):
             compile_rules("## Group\n### Title\nParagraph\n- description: Second\n- genre: jazz")
+
+    def test_release_metadata_never_decides_the_winner(self):
+        frame = library()
+        frame["added_at"] = ["2020", "2021"]
+        for release in ("single", "compilation", "album"):
+            with self.subTest(release=release):
+                frame["album_type"] = [release, "album"]
+                frame["album"] = ["Greatest Hits", "Original Release"]
+                frame["popularity"] = [50, 50]
+                self.assertEqual(resolve(frame)[0][0].keep, frame.track_uri.iloc[0])
+                frame["popularity"] = [51, 50]
+                self.assertEqual(choose_winner(frame)[0], frame.track_uri.iloc[0])
