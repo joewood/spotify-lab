@@ -355,6 +355,7 @@ class SpotifyClient:
         with TemporaryDirectory(dir=root) as temp:
             fresh = copy(self)
             fresh._cache_dir = Path(temp)
+            fresh._history_root = root
             library = fresh.fetch_library_dataframe(cache_only=False)
             for name in playlists:
                 fresh._fetch_playlist_tracks(name)
@@ -375,6 +376,7 @@ class SpotifyClient:
         return library
 
     def _get_library_tracks(self, cache_only=False):
+        from like_history import with_first_likes
         # Set up the SpotifyOAuth object
         library = self.cache_dir / "mytracks.parquet"
         # Get the user's library tracks
@@ -401,7 +403,7 @@ class SpotifyClient:
         # the saved original. Read each page once instead of probing every ID.
         if cache_only and os.path.exists(library):
             cached = pd.read_parquet(library)
-            return cached
+            return with_first_likes(cached, self.cache_dir)
         results = self._spotify.current_user_saved_tracks(limit=50, market=MARKET)
         expected = results["total"]
         rows = []
@@ -443,6 +445,9 @@ class SpotifyClient:
         if rows:
             library_df = pd.DataFrame(rows).drop_duplicates()
         print(f"Loaded {len(library_df)} saved tracks")
+        library_df = with_first_likes(
+            library_df, getattr(self, "_history_root", self.cache_dir), save_to=self.cache_dir
+        )
         library_df.to_parquet(library)
         return library_df
 

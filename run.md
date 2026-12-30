@@ -3,6 +3,14 @@
 The first paragraph under each playlist title is its Spotify description.
 The bullets below it define the selection rules. See [AGENTS.md](AGENTS.md) for details.
 
+**[Genre buckets](#genres) · draft for review.** Each bucket spans all release dates. The first paragraph is the proposed playlist description. The genre tags are alternatives. A match on any one tag qualifies a track, subject to the exclusions below.
+
+**How to correct a track.** Add the liked recording to the linked `genre-` playlist. The proposal is to use its manual buckets in place of Spotify's genre guesses for that recording. Add it to two lists to keep it in both. Removing the last manual assignment restores automatic matching. Ordinary automatic matches can overlap.
+
+For example, put a quiet Röyksopp track in *genre-Dinner & Coffee Lounge* to move it out of the dance selection. Put a piece of film music in *genre-Movies* if the artist's classical tags send it to Classical Music. The holiday exclusion still applies. Noise only affects rules that use it.
+
+The links are instructions for the proposed override feature. The current tool ignores these notes. The manual playlists are inputs you curate and should never be rebuilt by the daily job.
+
 ## Recent music
 
 ### Genreless
@@ -36,81 +44,130 @@ A rolling year of new releases, all the way from yesterday back to this time las
 
 ### Movies
 
-Opening titles, closing credits and the bits that made me stay in my seat.
+Opening titles, closing credits and the music that made me stay in my seat.
 
-- genre: orchestral soundtrack | soundtrack | scorecore | theme | british soundtrack | classic soundtrack
+Manual override · [genre-Movies](https://open.spotify.com/playlist/3fSv6JTj2w1ohrYYBi0q3u)
+
+- genre: soundtrack | score | orchestral soundtrack | scorecore | british soundtrack | classic soundtrack
 
 ### Guitarra Clasica
 
-Classical guitar, Spanish and Latin American favourites, with a little tango in the mix.
+Spanish and classical guitar, from a quiet nylon-string recital to the pulse of flamenco.
 
-- genre: tango | guitarra clasica | choral | classical guitar | spanish classical | symfonicky orchestr
+Manual override · [genre-Guitarra Clasica](https://open.spotify.com/playlist/0DdEjor7pm9UdhbdvWaldY)
+
+- genre: classical guitar | guitarra clasica | flamenco | spanish classical | tango
 - exclude: Movies (A)
 - artist: José Méndez | Christina Sandsengen
 
 ### Classical Music
 
-From chamber-sized conversations to the full orchestra. A place for symphonies, opera and the odd overture.
+Concertos, chamber works, opera and choral music, from early music to living composers.
 
-- genre: orchestra | orchestral | symphony | post-romantic era | classical | opera | baroque
+Manual override · [genre-Classical Music](https://open.spotify.com/playlist/1tmko06v3e1HggbD3RLbFY)
+
+- genre: classical | contemporary classical | orchestral | orchestra | symphony | chamber music | string quartet | concerto | classical piano | opera | ballet | choral | early music | renaissance | baroque | impressionism | post-romantic era | classical crossover | japanese classical
 - exclude: Movies (A) | Guitarra Clasica (A) | Shaken And Stirred
 
-### Neo Mellow
+### Other Instrumental
 
-Easygoing singer-songwriters for a slow start or a long drive home.
+Music without a singer taking centre stage. Solo piano, ambient textures and slow-building instrumental pieces.
 
-- genre: neo mellow | singer songwriter | uk singer songwriter
+Manual override · [genre-Other Instrumental](https://open.spotify.com/playlist/0MZcKJvgJN1SUhnEzf2Vcm)
 
-### Trance
+- genre: neoclassical | minimalism | new age | ambient | space music | electroacoustic | electronic classical | instrumental | solo piano
+- exclude: Movies (A) | Guitarra Clasica (A) | Classical Music (A)
 
-Trance, rave and electronica, with a standing invitation for Röyksopp.
+### Jazz
 
-- genre: trance | rave | dance | electronica
-- artist: Röyksopp
+Small groups, big improvisations and jazz from all over the map, from hard bop to jazz fusion.
 
-### British Jazz
+Manual override · [genre-Jazz](https://open.spotify.com/playlist/1FiRvnU0vLYZq5daVEN9RO)
 
-British jazz takes the scenic route through trip hop, downtempo and late-night electronics.
-
-- genre: trip hop | downtempo | neo-synthpop | new tribe | indietronica | british jazz
-- exclude: Guitarra Clasica (A) | Classical Music (A) | Movies (A)
-
-### Folky
-
-Acoustic guitars, close harmonies and stories from both sides of the Irish Sea.
-
-- genre: british folk | folk | chamber pop | irish folk
-
-### Singer Songwriter
-
-A good tune and a story worth hearing, with a soft spot for British songwriters.
-
-- genre: british singer-songwriter | singer-songwriter
-
-### First Wave
-
-New wave and New Romantics. Sharp suits, sharper synths and a very good fringe.
-
-- genre: new wave | new romantic | permanent wave
-
-### Brit-Pop
-
-From the clubs of Madchester to the great Britpop singalong.
-
-- genre: britpop | madchester
-
-### New Rock
-
-Guitars turned up, starting in 2010 and running right up to the present.
-
-- genre: rock
-- released-after: 2010-01-01
+- genre: jazz | british jazz | cool jazz | hard bop | jazz fusion | jazz funk | nu jazz | acid jazz | soul jazz | indie jazz | experimental jazz | free jazz | ambient jazz | smooth jazz | vocal jazz | latin jazz | brazilian jazz | afro-cuban jazz | french jazz
 
 ### Big Band
 
-Standards, swing and vocal jazz for an evening with the best table in the house.
+Swing, brass sections, standards and the singers who can hold their own in front of a full band.
 
-- genre: adult standards | vocal jazz
+Manual override · [genre-Big Band](https://open.spotify.com/playlist/523jO7v0rWAIkdbIkR6PvH)
+
+- genre: big band | swing music | adult standards | vocal jazz | swing
+
+### Dinner & Coffee Lounge
+
+Quiet grooves for coffee, cooking and long conversations over dinner.
+
+Manual override · [genre-Dinner & Coffee Lounge](https://open.spotify.com/playlist/6wLCWxt48rHgpevoMDVqWA)
+
+- genre: lounge | easy listening | downtempo | bossa nova | jazz ballads | smooth jazz | cool jazz | jazz pop | quiet storm | soft pop | neo mellow | chillwave
+
+### Trance & Dance
+
+A steady build, a big release and enough energy to keep the floor moving.
+
+Manual override · [genre-Trance & Dance](https://open.spotify.com/playlist/4oe7gEylBHEu3WijHKJ6Vf)
+
+- genre: trance | progressive trance | rave | edm | eurodance | house | progressive house | french house | disco house | acid house | melodic house | tech house | techno | melodic techno | breakbeat | big beat | drum and bass | alternative dance | indie dance | nu disco | hi-nrg
+- artist: Röyksopp
+
+### Electronic
+
+Trip hop, intricate beats and electronic experiments for headphones as much as speakers.
+
+Manual override · [genre-Electronic](https://open.spotify.com/playlist/0VjAGIoVK6moMG5LYF5rNr)
+
+- genre: electronic | electronica | trip hop | idm | glitch | electro | dub techno | dark ambient | drone | indietronica | plunderphonics
+
+### Folk & Singer Songwriter
+
+Storytelling, close harmonies and acoustic arrangements, from traditional folk to modern songwriters.
+
+Manual override · [genre-Folk & Singer Songwriter](https://open.spotify.com/playlist/0BOXt0cJFPkfA5vQgy7a3o)
+
+- genre: folk | indie folk | traditional folk | british folk | irish folk | folk rock | folk pop | ambient folk | anti-folk | celtic | americana | alt country | singer-songwriter | british singer-songwriter | singer songwriter | uk singer songwriter | acoustic pop
+
+### New Wave & Synthpop
+
+Sharp guitars, sequencers and pop hooks, wherever and whenever they were recorded.
+
+Manual override · [genre-New Wave & Synthpop](https://open.spotify.com/playlist/6DG9eC9tswLJY7gEgnNyfc)
+
+- genre: new wave | new romantic | permanent wave | synthpop | synthwave | darkwave | cold wave | post-punk | electroclash | electropop | neue deutsche welle
+
+### Indie & Britpop
+
+From Madchester to jangling guitars, shoegaze and the softer edges of indie pop.
+
+Manual override · [genre-Indie & Britpop](https://open.spotify.com/playlist/0xY81y1elBh5yVaMhZnbic)
+
+- genre: indie | indie rock | indie pop | britpop | madchester | jangle pop | shoegaze | dream pop | chamber pop | bedroom pop | neo-psychedelic | slowcore
+
+### Rock
+
+Guitars turned up, from blues and classic rock to alternative, progressive and heavier sounds.
+
+Manual override · [genre-Rock](https://open.spotify.com/playlist/5uvslJISJcGMVo8M5ocRWz)
+
+- genre: rock | classic rock | alternative rock | art rock | progressive rock | psychedelic rock | space rock | glam rock | hard rock | blues rock | garage rock | grunge | post-grunge | punk | pop punk | post-rock | gothic rock | industrial rock | alternative metal
+
+### Pop
+
+Big choruses and left-field pop, with room for a soft spot or two.
+
+Manual override · [genre-Pop](https://open.spotify.com/playlist/2yFl852A5rDfqPun9BMUus)
+
+- genre: pop | art pop | baroque pop | power pop | soft pop | electropop | swedish pop | norwegian pop | french pop | indie pop | hyperpop | yacht rock | soft rock
+
+### Soul & R&B
+
+Soul singers, funk grooves and R&B, from Motown to neo soul.
+
+Manual override · [genre-Soul & R&B](https://open.spotify.com/playlist/1O3GdLqnVgBUQHSNCnMN0B)
+
+- genre: soul | classic soul | motown | northern soul | retro soul | philly soul | neo soul | indie soul | r&b | alternative r&b | uk r&b | quiet storm | funk | disco | new jack swing | soul blues
+
+## Recent releases
 
 ### New Mix Takes
 

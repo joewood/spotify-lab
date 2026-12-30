@@ -2,6 +2,8 @@ from datetime import datetime
 from typing import Literal, Tuple
 import numpy as np
 import pandas as pd
+
+from like_history import like_dates
 from spotidf import (
     SpotifyClient,
     TrackIndex,
@@ -192,7 +194,7 @@ class Spotilab:
             )
         if added_after is not None:
             new_tracks_df = new_tracks_df.loc[
-                new_tracks_df["added_at"] >= added_after.isoformat()
+                like_dates(new_tracks_df) >= pd.to_datetime(added_after, utc=True)
             ]
 
         if artists is not None and len(artists) > 0:
@@ -232,7 +234,8 @@ class Spotilab:
 
         if sort_key is not None:
             new_tracks_df = new_tracks_df.sort_values(
-                by=[sort_key, "added_at"], ascending=sort_ascending
+                by=[sort_key, "first_liked_at" if "first_liked_at" in new_tracks_df else "added_at"],
+                ascending=sort_ascending
             )
         if limit is not None:
             index = TrackIndex(self._lib, new_tracks_df)

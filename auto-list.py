@@ -130,6 +130,8 @@ if __name__ == "__main__":
         "--ambiguous", action="store_true",
         help="List skipped recordings, reasons and saved IDs from the local cache only",
     )
+    parser_duplicates.add_argument("--musicbrainz", action="store_true",
+        help="Review cross-ISRC matches using public MusicBrainz data (no Spotify writes)")
     parser_duplicates.set_defaults(subcommand="duplicates")
 
     #### SUB-COMMAND: to update a playlist
@@ -351,13 +353,18 @@ if __name__ == "__main__":
             finally:
                 client.fetch_library_dataframe(cache_only=False)
 
-    elif args.subcommand == "duplicates" and args.ambiguous:
+    elif args.subcommand == "duplicates" and (args.ambiguous or args.musicbrainz):
         from spotidf import CONFIG_ROOT
         from recordings import report_ambiguous
         cache = Path(CONFIG_ROOT) / "mytracks.parquet"
         if not cache.is_file():
             parser.error("No track cache found. Run update-cache first.")
-        report_ambiguous(pd.read_parquet(cache))
+        tracks = pd.read_parquet(cache)
+        if args.ambiguous:
+            report_ambiguous(tracks)
+        if args.musicbrainz:
+            from musicbrainz_review import report
+            report(tracks, cache.parent)
 
     elif args.subcommand == "duplicates":
         print("Scanning library for duplicates...")

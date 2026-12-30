@@ -160,6 +160,7 @@ def resolve(library):
 def catalog_choices(client, library, choices, now=None):
     """Expand each saved group with US releases, then use the same decision rule."""
     from spotidf import MARKET
+    from like_history import like_dates
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=14)
     planned = []
     saved = library.original_uri.fillna(library.track_uri)
@@ -203,7 +204,7 @@ def catalog_choices(client, library, choices, now=None):
         if keep in stored - ids:
             raise ValueError(f"Conflicting saved recording for {choice.label}")
         new = keep not in ids
-        oldest = pd.to_datetime(group.added_at, utc=True, errors="raise").min()
+        oldest = like_dates(group).min()
         if pd.isna(oldest):
             raise ValueError(f"Missing saved date for {choice.label}")
         planned.append(Choice(choice.code, choice.label, keep, keep, tuple(sorted(ids - {keep})),

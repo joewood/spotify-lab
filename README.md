@@ -29,12 +29,32 @@ preserves the date each continuing track joined the playlist. A replacement
 listing gets a new date. Removing a rule stops managing its playlist without
 deleting it.
 
+## Checking different recording codes
+
+Run `uv run --locked python auto-list.py duplicates --musicbrainz` to compare
+saved listings with matching primary artist, normalized title and explicit flag.
+The command sends candidate ISRCs to the public MusicBrainz API and caches
+results locally for 30 days. No MusicBrainz login is required.
+
+For artists tagged classical, the report also considers performances more
+than five seconds apart and checks the linked work. It flags possible remixes
+and uncertain matches for review. Outside classical, a shared composition
+alone cannot establish a duplicate. This report does not change Spotify or
+automatic cleanup decisions.
+
 ## Why Noise exists
 
 Spotify can list one recording on a single, an album and a compilation.
 If maintenance replaces two older likes with a better listing, Spotify may
 give that listing today's saved date. A song you've known for years could
 suddenly appear at the top of your discovery playlists.
+
+Discovery playlists use the earliest known like across listings of the same
+recording. Saving another release or re-liking the same track doesn't restart
+the clock. The first refresh builds `first-likes.parquet` from the library,
+the previous cache and local Liked Songs backups. Full refreshes preserve it.
+Copy this file when moving to another machine. If no snapshot captured an
+earlier like, the tool can't recover that date from Spotify.
 
 **Noise lets you keep a song while hiding it from discovery.** You can also
 add tracks yourself, for example after saving a whole album of old favourites.
@@ -50,9 +70,9 @@ Three dates control what happens during maintenance.
 - **Added to Noise.** Entries expire after one calendar year. A recent or
   undated copy of the same stored ID protects it from removal. Expiry only
   removes the entry from Noise.
-- **Saved on Spotify.** Recently Added looks back six calendar months. By the
-  time a replacement leaves Noise a year later, it has aged out of that window.
-  A rule with a fixed start date could bring those old songs back.
+- **Saved on Spotify.** The tool keeps the current listing's saved date for
+  verification. Recently Added measures its six calendar months from the
+  recording's first known like, even after Noise expires.
 
 ## A guide to the playlists
 

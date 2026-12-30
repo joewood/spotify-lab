@@ -97,7 +97,9 @@ Ignore soundtrack credits for matching while preserving version labels.
 Leave conflicts for review. A playlist with a video rule requires the exact
 video listing. Keep the relink check to prevent daily remove/add loops.
 
-The age of a recording is the earliest saved date among its likes. Put new
+The age of a recording is the earliest saved date across current and historical
+listings. Preserve first-likes.parquet on refresh and use like_dates for discovery.
+Keep Spotify's raw added_at for verification. Put new
 replacement likes in Noise unless that date is less than 14 days ago. Do not
 add existing likes to Noise just because a duplicate was removed. Expire Noise
 entries by their playlist-added date after one calendar year. Never unlike a

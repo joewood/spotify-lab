@@ -7,6 +7,7 @@ import tempfile
 import pandas as pd
 import yaml
 
+from like_history import like_dates, with_first_likes
 from recordings import resolve
 from spotidf import TrackIndex
 from spotilab import _merge_genres
@@ -17,7 +18,7 @@ def digest(root, plan, now=None):
     path = root / "mytracks.parquet"
     if not path.is_file():
         raise FileNotFoundError("No local library. Run update-cache first.")
-    tracks = pd.read_parquet(path)
+    tracks = with_first_likes(pd.read_parquet(path), root)
     jobs = yaml.safe_load(plan.read_text(encoding="utf-8-sig"))
     choices, review = resolve(tracks)
     stamp = pd.Timestamp(path.stat().st_mtime, unit="s", tz="UTC")
@@ -43,7 +44,7 @@ def digest(root, plan, now=None):
 
     artists = pd.read_parquet(root / "artists.parquet").set_index("artist_id").genres.to_dict()
     albums = pd.read_parquet(root / "myalbums.parquet").set_index("album_id").album_genres.to_dict()
-    tracks = tracks.assign(saved=pd.to_datetime(tracks.added_at, utc=True, errors="coerce"))
+    tracks = tracks.assign(saved=like_dates(tracks))
     tracks = tracks.sort_values("saved").drop_duplicates("track_uri")
     period = pd.Timedelta(days=28)
     current, previous, total, recent_artists = Counter(), Counter(), Counter(), Counter()
