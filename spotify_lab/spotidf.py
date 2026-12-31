@@ -24,7 +24,7 @@ MARKET = "US"
 # This is not a secret - don't worry
 SPOTILAB_REDIRECT_URI = "http://127.0.0.1:8000/hub/oauth_callback"
 CONFIG_ROOT = (
-    f"{os.environ.get('HOME',os.environ.get('HOMEPATH','.'))}{os.sep}.spotilab"
+    f"{os.environ.get('HOME', os.environ.get('HOMEPATH', '.'))}{os.sep}.spotilab"
 )
 
 
@@ -392,6 +392,63 @@ class SpotifyClient:
                 path.replace(root / path.name)
         return library
 
+    def _saved_track_rows(self):
+        # Offset pagination can shift during a refresh. Restart from page one
+        # so a retry never combines rows from two different snapshots.
+        for attempt in range(2):
+            results = self._spotify.current_user_saved_tracks(limit=50, market=MARKET)
+            expected = results["total"]
+            rows = []
+            total = expected
+            while results is not None:
+                total = results.get("total", expected)
+                if total != expected:
+                    break
+                for item in results["items"]:
+                    track = item["track"]
+                    row = {
+                        "track_id": track["id"],
+                        "track_uri": track["uri"],
+                        "name": track["name"],
+                        "artist": track["artists"][0]["name"],
+                        "artist_id": track["artists"][0]["id"],
+                        "artist_1": (
+                            track["artists"][1]["name"]
+                            if len(track["artists"]) > 1
+                            else None
+                        ),
+                        "artist_id_1": (
+                            track["artists"][1]["id"]
+                            if len(track["artists"]) > 1
+                            else None
+                        ),
+                        "album": track["album"]["name"],
+                        "album_id": track["album"]["id"],
+                        "added_at": item["added_at"],
+                        "popularity": track.get("popularity"),
+                        "explicit": track.get("explicit"),
+                        "is_playable": track.get("is_playable"),
+                        "isrc": (track.get("external_ids") or {}).get("isrc"),
+                        "original_id": (track.get("linked_from") or {}).get("id", None),
+                        "original_uri": _original_uri(track),
+                        "duration_ms": track.get("duration_ms", 0),
+                    }
+                    rows.append(row)
+                if not results["next"]:
+                    break
+                results = self._next_market_page(results)
+
+            saved = {row["original_uri"] or row["track_uri"] for row in rows}
+            if total == expected == len(rows) == len(saved):
+                return rows
+            problem = (
+                f"Incomplete saved tracks response (expected {expected}, "
+                f"latest total {total}, received {len(rows)}, unique saves {len(saved)})"
+            )
+            if attempt:
+                raise RuntimeError(f"{problem}, keeping previous cache")
+            print(f"{problem}, retrying from the first page", flush=True)
+
     def _get_library_tracks(self, cache_only=False):
         from .like_history import with_first_likes
 
@@ -422,46 +479,7 @@ class SpotifyClient:
         if cache_only and os.path.exists(library):
             cached = pd.read_parquet(library)
             return with_first_likes(cached, self.cache_dir)
-        results = self._spotify.current_user_saved_tracks(limit=50, market=MARKET)
-        expected = results["total"]
-        rows = []
-        while results is not None:
-            for item in results["items"]:
-                track = item["track"]
-                row = {
-                    "track_id": track["id"],
-                    "track_uri": track["uri"],
-                    "name": track["name"],
-                    "artist": track["artists"][0]["name"],
-                    "artist_id": track["artists"][0]["id"],
-                    "artist_1": (
-                        track["artists"][1]["name"]
-                        if len(track["artists"]) > 1
-                        else None
-                    ),
-                    "artist_id_1": (
-                        track["artists"][1]["id"] if len(track["artists"]) > 1 else None
-                    ),
-                    "album": track["album"]["name"],
-                    "album_id": track["album"]["id"],
-                    "added_at": item["added_at"],
-                    "popularity": track.get("popularity"),
-                    "explicit": track.get("explicit"),
-                    "is_playable": track.get("is_playable"),
-                    "isrc": (track.get("external_ids") or {}).get("isrc"),
-                    "original_id": (track.get("linked_from") or {}).get("id", None),
-                    "original_uri": _original_uri(track),
-                    "duration_ms": track.get("duration_ms", 0),
-                }
-                rows.append(row)
-            if not results["next"]:
-                break
-            results = self._next_market_page(results)
-
-        if len(rows) != expected:
-            raise RuntimeError(
-                "Incomplete saved tracks response, keeping previous cache"
-            )
+        rows = self._saved_track_rows()
         if rows:
             library_df = pd.DataFrame(rows).drop_duplicates()
         print(f"Loaded {len(library_df)} saved tracks")

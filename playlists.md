@@ -24,7 +24,7 @@ Mood music
 
 From Madchester to jangling guitars, shoegaze and the softer edges of indie pop
 
-    genre-bucket:"Indie and Rock"
+    (genre-bucket:"Indie and Rock" & released-after:1990-01-01)
     - genre-bucket:"Jazz & Swing"
     - playlist:"Holiday Songs"
 

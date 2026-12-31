@@ -133,10 +133,21 @@ automatically. Both automatic and manual selections include holiday music.
 Subtract `playlist:"Holiday Songs"` in individual playlist expressions to keep
 it out of everyday mixes.
 
-**1960s** through **2020s** use the release date of the Spotify album listing.
-The first bucket includes everything before 1970. All seven exclude Movies,
-Guitarra Clasica and Classical Music. A reissue can land in a later decade
-than the original recording.
+**1960s** through **2020s** use the same dates as `released-after` and
+`released-before`. The first bucket includes everything before 1970. All seven
+exclude Movies, Guitarra Clasica and Classical Music.
+
+For tracks or albums marked as remasters, both filters prefer an earlier
+MusicBrainz first release date when the ISRC identifies one recording, the
+title matches and available durations agree within five seconds. A year alone
+counts from January 1 and a month from its first day, without moving an
+existing Spotify date earlier within that same year or month. Spotify's album
+date remains the fallback. MusicBrainz can lack earlier releases of a recording,
+so even a matched remaster can still fall in a later decade.
+
+Maintenance checks up to 12 ISRCs per run, prioritizing uncached remasters
+(newest listings first) before refreshing the oldest cached results. Other batches use only cached evidence. The original Spotify metadata
+and the date you liked the song stay unchanged.
 
 The [artist rules](playlists.md#artists) use three different approaches.
 

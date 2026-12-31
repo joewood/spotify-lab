@@ -132,6 +132,32 @@ class PlaylistTests(unittest.TestCase):
             api.playlist_add_items.assert_not_called()
             api.playlist_remove_all_occurrences_of_items.assert_not_called()
 
+    def test_incomplete_library_restarts_from_first_page(self):
+        fetch = self.api.current_user_saved_tracks
+        fetch.side_effect = [
+            {"total": 1, "items": [], "next": None},
+            {"total": 0, "items": [], "next": None},
+        ]
+        self.assertEqual(self.client._saved_track_rows(), [])
+        self.assertEqual(fetch.call_count, 2)
+
+    def test_incomplete_library_preserves_cache(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        fetch = self.api.current_user_saved_tracks
+        fetch.return_value = {"total": 2, "items": [], "next": None}
+        with (
+            TemporaryDirectory() as folder,
+            patch("spotify_lab.spotidf.CONFIG_ROOT", folder),
+        ):
+            cache = Path(folder) / "mytracks.parquet"
+            cache.write_bytes(b"previous")
+            with self.assertRaisesRegex(RuntimeError, "expected 2.*received 0"):
+                self.client._get_library_tracks()
+            self.assertEqual(cache.read_bytes(), b"previous")
+            self.assertEqual(fetch.call_count, 2)
+
     def test_us_market(self):
         from tempfile import TemporaryDirectory
 

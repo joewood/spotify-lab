@@ -143,7 +143,8 @@ class LibrarySets:
             if kind == "added-after":
                 mask = like_dates(frame) >= pd.Timestamp(date, tz="UTC")
             else:
-                mask = frame.release_date < date if kind == "released-before" else frame.release_date >= date
+                dates = frame.get("recording_date", frame.release_date)
+                mask = dates < date if kind == "released-before" else dates >= date
         elif kind in DURATIONS:
             mask = frame.duration_ms >= int(value) if kind.startswith("min") else frame.duration_ms <= int(value)
         else:

@@ -75,8 +75,9 @@ class Spotilab:
             ):
                 raise RuntimeError("Spotify library did not match verified cleanup")
 
-    def start_batch(self):
+    def start_batch(self, *, date_budget=0):
         from .recordings import resolve
+        from .release_dates import release_dates
 
         choices, review = resolve(self._lib)
         print(f"Preferred saved recordings: {len(choices)}, for review: {len(review)}")
@@ -86,6 +87,10 @@ class Spotilab:
         )
         self._client.begin_batch(choices, self._index)
         self._lib = self._lib.copy()
+        if {"release_date", "name", "album", "isrc"} <= set(self._lib):
+            self._lib["recording_date"] = release_dates(
+                self._lib, self._client.cache_dir, budget=date_budget
+            )
         self._lib["genres"] = (
             self._lib.apply(
                 lambda row: _merge_genres(

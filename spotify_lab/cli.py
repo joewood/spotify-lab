@@ -511,7 +511,7 @@ def main(argv=None):
         else:
             spot = Spotilab()
             spot.fetch_library(cache_only=True)
-            spot.start_batch()
+            spot.start_batch(date_budget=12 if args.maintain else 0)
             run_expressions(spot, commands, read_video_tracks, args.target)
 
     elif args.subcommand == "batch":
@@ -536,7 +536,7 @@ def main(argv=None):
                 spot.fetch_library(cache_only=args.cached)
             if args.maintain:
                 spot.maintain()
-            spot.start_batch()
+            spot.start_batch(date_budget=12 if args.maintain else 0)
             run_expressions(spot, commands, read_video_tracks)
             print(f"Completed {summary}")
 
