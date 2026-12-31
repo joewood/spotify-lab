@@ -288,6 +288,23 @@ a local JSON file. It verifies the preferred listing is saved before removing
 other copies and checks again afterwards. A failure can leave earlier groups
 updated. Re-liking a track can change its saved date.
 
+### When Spotify plays a different listing
+
+[Spotify relinking](https://developer.spotify.com/business/documentation/web-api/concepts/track-relinking)
+can leave the original ID saved while a different ID plays in the US.
+To preview moving one like to its playable listing, use either ID or track URI.
+
+```sh
+uv run --locked spotify-lab clean-library --promote-relinks TRACK_ID
+```
+
+Add `--apply` to save the verified direct listing and confirm both likes
+before removing the original. Local history keeps the first known like date.
+Replacements first liked at least 14 days ago also go to Noise.
+Omitting the ID previews all candidates without checking each destination.
+Applying without an ID verifies all candidates and can reset many Spotify
+saved dates. Daily maintenance leaves single relinked likes alone.
+
 ## Inspect and troubleshoot
 
 Prefix these commands with `uv run --locked spotify-lab`.

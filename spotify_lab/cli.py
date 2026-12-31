@@ -91,6 +91,12 @@ def run_playlist(spot, args, parser):
     )
 
 
+def _track_selector(value):
+    if not re.fullmatch(r"(?:spotify:track:)?[A-Za-z0-9]{22}", value):
+        raise argparse.ArgumentTypeError("Expected a Spotify track ID or URI")
+    return value
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="spotify-lab", description="Spotify Lab")
     subparsers = parser.add_subparsers(
@@ -322,6 +328,14 @@ def main(argv=None):
     cleanup.set_defaults(subcommand="clean_library")
     cross = cleanup.add_mutually_exclusive_group()
     cross.add_argument(
+        "--promote-relinks",
+        nargs="?",
+        const=False,
+        type=_track_selector,
+        metavar="TRACK_ID",
+        help="Replace relinked likes with their playable listings. Optionally scope to either track ID or URI.",
+    )
+    cross.add_argument(
         "--musicbrainz",
         action="store_true",
         help="Only cross-ISRC pairs confirmed by MusicBrainz",
@@ -403,12 +417,22 @@ def main(argv=None):
         raise SystemExit(0)
 
     elif args.subcommand == "clean_library":
-        from .recordings import apply_cleanup, catalog_choices, resolve
+        from .recordings import apply_cleanup, catalog_choices, relink_choices, resolve
         from .spotidf import SpotifyClient
 
         client = SpotifyClient(library_write=args.apply)
         library = client.fetch_library_dataframe(cache_only=False)
-        if args.cross_isrc or args.musicbrainz:
+        if args.promote_relinks is not None:
+            choices, review = relink_choices(
+                client, library, args.promote_relinks, verify=args.apply
+            )
+            if not args.promote_relinks and not args.apply:
+                print(
+                    "Relink candidates only. Direct listings are checked on apply or by track ID."
+                )
+            if args.promote_relinks and not choices and not review:
+                print("No relinked save found for this track.")
+        elif args.cross_isrc or args.musicbrainz:
             from .musicbrainz_review import Lookup, cross_choices
 
             lookup = Lookup(client.cache_dir)
@@ -417,12 +441,14 @@ def main(argv=None):
                 print(f"MusicBrainz unavailable: {lookup.error}")
         else:
             choices, review = resolve(library)
-        choices = catalog_choices(client, library, choices)
+        if args.promote_relinks is None:
+            choices = catalog_choices(client, library, choices)
         for code, label in review:
             print(f"Review only: {code} {label}")
         for choice in choices:
             print(
-                f"{choice.label}: keep {choice.keep}, remove {', '.join(choice.remove)}"
+                f"{choice.label}: {'save' if choice.new_like else 'keep'} {choice.keep}, "
+                f"remove {', '.join(choice.remove)}{' (add to Noise)' if choice.noise else ''}"
             )
         print(
             f"{len(choices)} confirmed groups, {len(review)} skipped, "

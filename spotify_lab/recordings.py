@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from itertools import batched
 
 import pandas as pd
 
@@ -210,6 +211,85 @@ def resolve(library):
     return choices, review
 
 
+def relink_choices(client, library, track=None, *, verify=False, now=None):
+    """Promote a single saved original to Spotify's exact playable replacement."""
+    from .like_history import like_dates
+    from .spotidf import MARKET, TrackIndex
+
+    cutoff = (now or datetime.now(UTC)) - timedelta(days=14)
+    index = TrackIndex(library)
+    keys = library.track_uri.map(index.key)
+    multiple = keys.duplicated(keep=False)
+    dates = like_dates(library)
+    candidates = library.original_uri.notna() & library.original_uri.ne(
+        library.track_uri
+    )
+    if track:
+        uri = "spotify:track:" + track.removeprefix("spotify:track:")
+        candidates &= library.original_uri.eq(uri) | library.track_uri.eq(uri)
+
+    metadata = {}
+    choices, review = [], []
+    for i, row in library.loc[candidates].iterrows():
+        original, playable = row.original_uri, row.track_uri
+        label = f"{row.artist} - {row['name']}"
+        reason = None
+        if multiple.loc[i]:
+            reason = "multiple saved listings, use normal duplicate cleanup"
+        elif not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}", str(original)):
+            reason = "invalid original URI"
+        elif pd.isna(dates.loc[i]):
+            reason = "missing first-like date"
+        else:
+            winner, why = choose_winner(library.loc[[i]])
+            if winner != playable:
+                reason = why
+        if reason:
+            review.append((row.isrc, f"{label} ({reason})"))
+            continue
+        metadata[playable] = row.explicit
+        choices.append(
+            Choice(
+                row.isrc,
+                label,
+                playable,
+                playable,
+                (original,),
+                (playable,),
+                new_like=True,
+                noise=bool(dates.loc[i] <= cutoff),
+            )
+        )
+    if verify or track:
+        api = client._spotify
+        verified = []
+        for group in batched(choices, 20):
+            targets = [c.keep for c in group]
+            direct = (
+                [api.track(targets[0], market=MARKET)]
+                if len(group) == 1
+                else api.tracks(targets, market=MARKET)["tracks"]
+            )
+            pairs = [uri for c in group for uri in (c.keep, *c.remove)]
+            saved = api.current_user_saved_tracks_contains(pairs)
+            for c, item, flags in zip(group, direct, batched(saved, 2), strict=True):
+                if (
+                    not item
+                    or item.get("uri") != c.keep
+                    or item.get("linked_from")
+                    or item.get("is_playable") is not True
+                    or item.get("explicit") != metadata[c.keep]
+                    or (item.get("external_ids") or {}).get("isrc") != c.code
+                ):
+                    review.append((c.code, f"{c.label} (no matching direct listing)"))
+                elif flags != (False, True):
+                    review.append((c.code, f"{c.label} (saved membership changed)"))
+                else:
+                    verified.append(c)
+        return verified, review
+    return choices, review
+
+
 def catalog_choices(client, library, choices, now=None):
     """Expand each saved group with US releases, then use the same decision rule."""
     from .like_history import like_dates
@@ -344,34 +424,36 @@ def apply_cleanup(client, library, choices):
             present = client.playlist_identifiers("Noise", dirty_cache=True)
             if not set(noise).issubset(present):
                 raise RuntimeError("Could not verify Noise additions")
-    for choice in choices:
-        uris = [choice.keep, *choice.remove]
-        if len(uris) > 40 or choice.keep in choice.remove:
-            raise ValueError(f"Invalid cleanup group {choice.code}")
-        expected = [not choice.new_like] + [True] * len(choice.remove)
+    # Keep each membership check within 40 IDs, even for bulk promotions.
+    size = 20 if all(c.new_like and len(c.remove) == 1 for c in choices) else 1
+    for group in batched(choices, size):
+        uris = [uri for c in group for uri in (c.keep, *c.remove)]
+        if len(uris) > 40:
+            raise ValueError(f"Invalid cleanup group {group[0].code}")
+        expected = [
+            flag for c in group for flag in [not c.new_like] + [True] * len(c.remove)
+        ]
         if api.current_user_saved_tracks_contains(uris) != expected:
             raise RuntimeError(
-                f"Saved IDs changed for {choice.label}. Refresh and retry."
+                f"Saved IDs changed near {group[0].label}. Refresh and retry."
             )
-        if choice.new_like:
-            api.current_user_saved_tracks_add([choice.keep])
+        additions = [c.keep for c in group if c.new_like]
+        if additions:
+            api.current_user_saved_tracks_add(additions)
             if api.current_user_saved_tracks_contains(uris) != [True] * len(uris):
-                raise RuntimeError(f"Could not verify new like for {choice.label}")
-        # Keep verified aliases so first-like history follows listing swaps
-        # even when Spotify metadata links are incomplete.
+                raise RuntimeError(f"Could not verify new likes near {group[0].label}")
         from .like_history import remember_links
 
-        remember_links(
-            client.cache_dir, [choice.keep, *choice.listings, *choice.remove]
-        )
-        api.current_user_saved_tracks_delete(list(choice.remove))
-        if api.current_user_saved_tracks_contains(uris) != [True] + [False] * len(
-            choice.remove
-        ):
+        for c in group:
+            remember_links(client.cache_dir, [c.keep, *c.listings, *c.remove])
+        api.current_user_saved_tracks_delete([uri for c in group for uri in c.remove])
+        final = [flag for c in group for flag in [True] + [False] * len(c.remove)]
+        if api.current_user_saved_tracks_contains(uris) != final:
             raise RuntimeError(
-                f"Could not verify {choice.label}. Check Liked Songs and {path}."
+                f"Could not verify batch near {group[0].label}. Check Liked Songs and {path}."
             )
-        print(f"Kept {choice.keep} for {choice.label}")
+        for choice in group:
+            print(f"Kept {choice.keep} for {choice.label}")
 
 
 def report_ambiguous(library):

@@ -92,6 +92,9 @@ The user wants the preferred US listing even when it requires a new like.
 Use `uv run --locked spotify-lab clean-library` to preview without
 writes. The daily `maintain` handles the cleanup and Noise retention.
 Use `clean-library --apply` for a separate duplicate cleanup without a batch.
+Preview a single redirected save with `clean-library --promote-relinks TRACK_ID`.
+Use either listing's ID. Keep the ID when applying a requested single swap.
+Omitting it with `--apply` targets the entire library and can reset saved dates.
 Never combine these in the same run.
 
 Use recordings.choose_winner for saved and US catalog candidates. Match by
