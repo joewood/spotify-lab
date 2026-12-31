@@ -357,14 +357,13 @@ def apply_cleanup(client, library, choices):
             api.current_user_saved_tracks_add([choice.keep])
             if api.current_user_saved_tracks_contains(uris) != [True] * len(uris):
                 raise RuntimeError(f"Could not verify new like for {choice.label}")
-        if "linked_uris" in library:
-            members = library.loc[
-                library.track_uri.isin(choice.listings), "linked_uris"
-            ].dropna()
-            if not members.empty:
-                from .like_history import remember_links
+        # Keep verified aliases so first-like history follows listing swaps
+        # even when Spotify metadata links are incomplete.
+        from .like_history import remember_links
 
-                remember_links(client.cache_dir, [choice.keep, *choice.listings])
+        remember_links(
+            client.cache_dir, [choice.keep, *choice.listings, *choice.remove]
+        )
         api.current_user_saved_tracks_delete(list(choice.remove))
         if api.current_user_saved_tracks_contains(uris) != [True] + [False] * len(
             choice.remove

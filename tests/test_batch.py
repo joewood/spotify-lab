@@ -1,3 +1,4 @@
+import json
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
@@ -247,6 +248,10 @@ class BatchTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             client.cache_dir = Path(folder)
             apply_cleanup(client, frame, choices)
+            links = json.loads((Path(folder) / "recording-links.json").read_text())
+            self.assertTrue(
+                any({uri, *frame.track_uri}.issubset(set(group)) for group in links)
+            )
         client._add_tracks.assert_called_once()
         api.current_user_saved_tracks_add.assert_called_once_with([uri])
         api.current_user_saved_tracks_delete.assert_called_once_with(
