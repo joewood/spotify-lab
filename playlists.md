@@ -24,17 +24,17 @@ Mood music
 
 From Madchester to jangling guitars, shoegaze and the softer edges of indie pop
 
-    (library & genre-bucket:"Indie & Britpop" )
-    - genre-bucket:"Jazz"
+    genre-bucket:"Indie and Rock"
+    - genre-bucket:"Jazz & Swing"
     - playlist:"Holiday Songs"
 
 ### Dinner Party
 
 Quiet grooves for coffee, cooking and long conversations over dinner
 
-    (library & (genre-bucket:"Dinner & Coffee Lounge" | genre-bucket:"Folk & Singer Songwriter"))
+    genre-bucket:"Easy Listening"
     - genre-bucket:"Other Instrumental"
-    - genre-bucket:"Electronic"
+    - genre-bucket:"Eletronica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Pop"
     - playlist:"Holiday Songs"

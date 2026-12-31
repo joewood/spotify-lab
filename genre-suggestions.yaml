@@ -2,31 +2,29 @@
 shortlist:
   New Wave & Synthpop:
   - ska
-  Folk & Singer Songwriter:
+  Easy Listening:
   - southern gothic
   - celtic rock
+  - pop soul
+  - afro soul
   Pop:
   - nederpop
   - dansk pop
   - dance pop
   - malaysian pop
-  Trance & Dance:
+  Eletronica:
   - tropical house
   - lo-fi house
   - uk garage
   - jazz house
   - deep house
   - electro house
-  Jazz:
+  Jazz & Swing:
   - ethiopian jazz
-  Rock:
+  Indie and Rock:
   - proto-punk
   - funk rock
   - rockabilly
-  Soul & R&B:
-  - pop soul
-  - afro soul
-  Indie & Britpop:
   - lo-fi indie
 other:
   New Wave & Synthpop:
@@ -34,7 +32,7 @@ other:
   - ebm
   - industrial
   - italo disco
-  Folk & Singer Songwriter:
+  Easy Listening:
   - bluegrass
   - celtic punk
   - christian folk
@@ -50,7 +48,20 @@ other:
   - sad sierreño
   - sea shanties
   - traditional music
-  Trance & Dance:
+  - afro r&b
+  - afrobeat
+  - classic blues
+  - contemporary r&b
+  - doo-wop
+  - modern blues
+  - post-disco
+  - afrobeats
+  - chanson québécoise
+  - exotica
+  - jazz beats
+  - lo-fi beats
+  - lo-fi hip hop
+  Eletronica:
   - acid techno
   - afro house
   - afro tech
@@ -75,7 +86,6 @@ other:
   - stutter house
   - tribal house
   - uk funky
-  Electronic:
   - breakcore
   - drift phonk
   - dubstep
@@ -103,7 +113,7 @@ other:
   - schlager
   - schlagerparty
   - variété française
-  Rock:
+  Indie and Rock:
   - acid rock
   - aor
   - djent
@@ -135,38 +145,21 @@ other:
   - sludge metal
   - southern rock
   - stoner rock
-  Jazz:
-  - boogie-woogie
-  - ragtime
-  Soul & R&B:
-  - afro r&b
-  - afrobeat
-  - classic blues
-  - contemporary r&b
-  - doo-wop
-  - modern blues
-  - post-disco
-  - afrobeats
-  Indie & Britpop:
   - egg punk
   - german indie
   - hindi indie
   - indonesian indie
   - latin alternative
   - latin indie
+  Jazz & Swing:
+  - boogie-woogie
+  - ragtime
+  - brass band
+  - electro swing
   Classical Music:
   - expressionism
   - gregorian chant
   - medieval
-  Big Band:
-  - brass band
-  - electro swing
-  Dinner & Coffee Lounge:
-  - chanson québécoise
-  - exotica
-  - jazz beats
-  - lo-fi beats
-  - lo-fi hip hop
   Consider Hip Hop & Spoken Word:
   - cloud rap
   - east coast hip hop
@@ -200,22 +193,22 @@ other:
 review:
   christmas: Seasonal theme. Check each track and keep Holiday Songs membership separate.
   ska: Madness and The Specials fit the new wave side of this bucket.
-  southern gothic: Check the recordings outside Folk before broadening an already strong overlap.
-  liquid funk: Review individually. Jono McCleery may fit Dinner & Coffee Lounge better than Trance & Dance.
+  southern gothic: Check the recordings outside Easy Listening before broadening an already strong overlap.
+  liquid funk: Review individually. Jono McCleery may fit Easy Listening better than Eletronica.
   bollywood: Movies for verified soundtrack cuts only. Check Nikhil D'Souza separately.
   spoken word: Consider Hip Hop & Spoken Word. Review LYR and Rebecca Dale individually.
-  latin: Consider Latin & Reggaeton. Review ROSALÍA individually across Pop and Electronic.
+  latin: Consider Latin & Reggaeton. Review ROSALÍA individually across Pop and Eletronica.
   hindi pop: Pop for vocal tracks. Check for Movies overlap first.
-  surf rock: Split manually. Jack Johnson to Folk & Singer Songwriter, The Shadows to Other Instrumental.
-  blues: Review individually across Soul & R&B, Folk & Singer Songwriter and Jazz.
-  ethiopian jazz: Jazz fits the Mulatu Astatke tracks.
+  surf rock: Split manually. Jack Johnson to Easy Listening, The Shadows to Other Instrumental.
+  blues: Review individually across Easy Listening and Jazz & Swing.
+  ethiopian jazz: Jazz & Swing fits the Mulatu Astatke tracks.
   kollywood: Movies for verified soundtrack cuts only.
   tamil pop: Pop or Movies after checking the album.
   folklore argentino: Guitarra Clasica for Roberto Lara. Avoid assigning a regional tag to guitar globally.
   latin folklore: Guitarra Clasica for Roberto Lara after review.
   musicals: Movies for screen musicals. Review stage versions separately.
   latin folk: Guitarra Clasica for Roberto Lara after review.
-  norsk rock: Jazz for Jacob Anderskov after checking these Radiohead interpretations.
+  norsk rock: Jazz & Swing for Jacob Anderskov after checking these Radiohead interpretations.
   medieval: Check for game scores before considering Classical Music.
   marathi pop: Check the guest credit before assigning Pop.
   bolero: Check for Spanish guitar before adding to Guitarra Clasica.

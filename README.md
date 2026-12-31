@@ -121,7 +121,7 @@ Each batch builds the required buckets and stores their identifiers under
 `~/.spotilab/genres/genre-bucket-<name>.parquet`. Only the selections in [playlist.yaml](playlist.yaml)
 become automatic Spotify playlists.
 
-Use `genre-bucket:"Jazz" | genre-bucket:"Big Band"` to take the union of two sets,
+Use `genre-bucket:"Jazz & Swing" | genre-bucket:"Easy Listening"` to take the union of two sets,
 or `library - genre-bucket:"Movies"` to filter film music out. You can mix these
 references with actual Spotify playlist names. A bucket can use another
 bucket, so Movies takes precedence over automatic Classical Music matches.
@@ -216,7 +216,7 @@ artist:"David Bowie") - playlist:"Noise"` excludes Noise from both artists.
 | `library` | All liked recordings |
 | `playlist:"Classical"` | Membership in a Spotify source |
 | `playlist:"New In Review (A)"` | Result of a generated playlist in this run |
-| `genre-bucket:"Jazz"` | A local bucket defined in genre.yaml |
+| `genre-bucket:"Jazz & Swing"` | A local bucket defined in genre.yaml |
 | `genre:"jazz"`, `genre:"NONE"` | Merged genre tags or missing tags |
 | `artist:"Sade"`, `album:"Avalon"`, `track:"Magic"` | Exact artist, album or title matches |
 | `added-after:T-6M` | First known like on or after the cutoff |
@@ -337,6 +337,7 @@ to another release with the same recording code.
 
 ## Development
 
-Run `uv run --locked python -m unittest` for the offline tests. Manage direct
+Run `uv run --locked ruff check .` for linting, `uv run --locked ty check` for type checking,
+and `uv run --locked python -m unittest` for the offline tests. Manage direct
 dependencies with `uv add` and `uv remove`. Commit both `pyproject.toml` and
 `uv.lock` when dependencies change.

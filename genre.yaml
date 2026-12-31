@@ -41,45 +41,65 @@
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
   override: genre-Other Instrumental
-- name: Jazz
+- name: Jazz & Swing
   group: Genres
-  description: Small groups, big improvisations and jazz from all over the map, from hard bop to jazz fusion.
+  description: Jazz in small clubs and big ballrooms, from intimate vocal standards to full swing orchestras.
   expression: |-
     (genre:"jazz" | genre:"british jazz" | genre:"cool jazz" | genre:"hard bop"
      | genre:"jazz fusion" | genre:"jazz funk" | genre:"nu jazz" | genre:"acid jazz"
      | genre:"soul jazz" | genre:"indie jazz" | genre:"experimental jazz"
-     | genre:"free jazz" | genre:"ambient jazz" | genre:"smooth jazz" | genre:"vocal jazz"
-     | genre:"latin jazz" | genre:"brazilian jazz" | genre:"afro-cuban jazz"
-     | genre:"french jazz" | genre:"boogie-woogie" | genre:"ragtime")
-  override: genre-Jazz
-- name: Big Band
+     | genre:"free jazz" | genre:"ambient jazz" | genre:"smooth jazz"
+     | genre:"vocal jazz" | genre:"latin jazz" | genre:"brazilian jazz"
+     | genre:"afro-cuban jazz" | genre:"french jazz" | genre:"boogie-woogie"
+     | genre:"ragtime" | genre:"big band" | genre:"swing music"
+     | genre:"adult standards" | genre:"swing" | genre:"electro swing")
+  override: genre-Jazz & Swing
+- name: Easy Listening
   group: Genres
-  description: Swing, brass sections, standards and the singers who can hold their own in front of a full band.
+  description: Acoustic songwriting, folk, soul and R&B alongside laid-back lounge and coffeehouse favourites.
   expression: |-
-    (genre:"big band" | genre:"swing music" | genre:"adult standards" | genre:"vocal jazz"
-     | genre:"swing" | genre:"electro swing")
-  override: genre-Big Band
-- name: Dinner & Coffee Lounge
+    (genre:"folk" | genre:"indie folk" | genre:"traditional folk"
+     | genre:"british folk" | genre:"irish folk" | genre:"folk rock"
+     | genre:"folk pop" | genre:"ambient folk" | genre:"anti-folk" | genre:"celtic"
+     | genre:"americana" | genre:"alt country" | genre:"singer-songwriter"
+     | genre:"british singer-songwriter" | genre:"singer songwriter"
+     | genre:"uk singer songwriter" | genre:"acoustic pop" | genre:"celtic rock"
+     | genre:"bluegrass" | genre:"christian folk" | genre:"country blues"
+     | genre:"country rock" | genre:"fado" | genre:"folk punk"
+     | genre:"folk québécois" | genre:"italian singer-songwriter" | genre:"neofolk"
+     | genre:"newgrass" | genre:"roots rock" | genre:"sad sierreño"
+     | genre:"sea shanties" | genre:"traditional music" | genre:"lounge"
+     | genre:"easy listening" | genre:"downtempo" | genre:"bossa nova"
+     | genre:"jazz ballads" | genre:"smooth jazz" | genre:"cool jazz"
+     | genre:"jazz pop" | genre:"quiet storm" | genre:"soft pop" | genre:"neo mellow"
+     | genre:"chillwave" | genre:"chanson québécoise" | genre:"exotica"
+     | genre:"jazz beats" | genre:"lo-fi beats" | genre:"lo-fi hip hop"
+     | genre:"soul" | genre:"classic soul" | genre:"motown" | genre:"northern soul"
+     | genre:"retro soul" | genre:"philly soul" | genre:"neo soul"
+     | genre:"indie soul" | genre:"r&b" | genre:"alternative r&b" | genre:"uk r&b"
+     | genre:"funk" | genre:"disco" | genre:"new jack swing" | genre:"soul blues"
+     | genre:"pop soul" | genre:"afro soul" | genre:"afro r&b" | genre:"afrobeat"
+     | genre:"classic blues" | genre:"contemporary r&b" | genre:"doo-wop"
+     | genre:"modern blues" | genre:"post-disco" | genre:"afrobeats")
+  override: genre-Easy Listening
+- name: Eletronica
   group: Genres
-  description: Quiet grooves for coffee, cooking and long conversations over dinner.
+  description: Ambient synths and trip hop through to house, trance and dance-floor anthems.
   expression: |-
-    (genre:"lounge" | genre:"easy listening" | genre:"downtempo" | genre:"bossa nova"
-     | genre:"jazz ballads" | genre:"smooth jazz" | genre:"cool jazz" | genre:"jazz pop"
-     | genre:"quiet storm" | genre:"soft pop" | genre:"neo mellow" | genre:"chillwave"
-     | genre:"chanson québécoise" | genre:"exotica" | genre:"jazz beats"
-     | genre:"lo-fi beats" | genre:"lo-fi hip hop")
-  override: genre-Dinner & Coffee Lounge
-- name: Trance & Dance
-  group: Genres
-  description: A steady build, a big release and enough energy to keep the floor moving.
-  expression: |-
-    (genre:"trance" | genre:"progressive trance" | genre:"rave" | genre:"edm"
-     | genre:"eurodance" | genre:"house" | genre:"progressive house"
-     | genre:"french house" | genre:"disco house" | genre:"acid house"
-     | genre:"melodic house" | genre:"tech house" | genre:"techno"
-     | genre:"melodic techno" | genre:"breakbeat" | genre:"big beat"
-     | genre:"drum and bass" | genre:"alternative dance" | genre:"indie dance"
-     | genre:"nu disco" | genre:"hi-nrg" | genre:"tropical house" | genre:"lo-fi house"
+    (genre:"electronic" | genre:"electronica" | genre:"trip hop" | genre:"idm"
+     | genre:"glitch" | genre:"electro" | genre:"dub techno" | genre:"dark ambient"
+     | genre:"drone" | genre:"indietronica" | genre:"plunderphonics"
+     | genre:"breakcore" | genre:"drift phonk" | genre:"dubstep"
+     | genre:"electrocumbia" | genre:"future bass" | genre:"indie electronic"
+     | genre:"melodic bass" | genre:"musique concrète" | genre:"phonk"
+     | genre:"vaporwave" | genre:"witch house" | genre:"trance"
+     | genre:"progressive trance" | genre:"rave" | genre:"edm" | genre:"eurodance"
+     | genre:"house" | genre:"progressive house" | genre:"french house"
+     | genre:"disco house" | genre:"acid house" | genre:"melodic house"
+     | genre:"tech house" | genre:"techno" | genre:"melodic techno"
+     | genre:"breakbeat" | genre:"big beat" | genre:"drum and bass"
+     | genre:"alternative dance" | genre:"indie dance" | genre:"nu disco"
+     | genre:"hi-nrg" | genre:"tropical house" | genre:"lo-fi house"
      | genre:"uk garage" | genre:"jazz house" | genre:"deep house"
      | genre:"electro house" | genre:"acid techno" | genre:"afro house"
      | genre:"afro tech" | genre:"ballroom vogue" | genre:"big room"
@@ -90,34 +110,7 @@
      | genre:"new rave" | genre:"organic house" | genre:"psytrance"
      | genre:"stutter house" | genre:"tribal house" | genre:"uk funky"
      | artist:"Röyksopp")
-  override: genre-Trance & Dance
-- name: Electronic
-  group: Genres
-  description: Trip hop, intricate beats and electronic experiments for headphones as much as speakers.
-  expression: |-
-    (genre:"electronic" | genre:"electronica" | genre:"trip hop" | genre:"idm"
-     | genre:"glitch" | genre:"electro" | genre:"dub techno" | genre:"dark ambient"
-     | genre:"drone" | genre:"indietronica" | genre:"plunderphonics"
-     | genre:"breakcore" | genre:"drift phonk" | genre:"dubstep"
-     | genre:"electrocumbia" | genre:"future bass" | genre:"indie electronic"
-     | genre:"melodic bass" | genre:"musique concrète" | genre:"phonk"
-     | genre:"vaporwave" | genre:"witch house")
-  override: genre-Electronic
-- name: Folk & Singer Songwriter
-  group: Genres
-  description: Storytelling, close harmonies and acoustic arrangements, from traditional folk to modern songwriters.
-  expression: |-
-    (genre:"folk" | genre:"indie folk" | genre:"traditional folk" | genre:"british folk"
-     | genre:"irish folk" | genre:"folk rock" | genre:"folk pop" | genre:"ambient folk"
-     | genre:"anti-folk" | genre:"celtic" | genre:"americana" | genre:"alt country"
-     | genre:"singer-songwriter" | genre:"british singer-songwriter"
-     | genre:"singer songwriter" | genre:"uk singer songwriter" | genre:"acoustic pop"
-     | genre:"celtic rock" | genre:"bluegrass" | genre:"christian folk"
-     | genre:"country blues" | genre:"country rock" | genre:"fado" | genre:"folk punk"
-     | genre:"folk québécois" | genre:"italian singer-songwriter" | genre:"neofolk"
-     | genre:"newgrass" | genre:"roots rock" | genre:"sad sierreño"
-     | genre:"sea shanties" | genre:"traditional music")
-  override: genre-Folk & Singer Songwriter
+  override: genre-Eletronica
 - name: New Wave & Synthpop
   group: Genres
   description: Sharp guitars, sequencers and pop hooks, wherever and whenever they were recorded.
@@ -127,37 +120,33 @@
      | genre:"electroclash" | genre:"electropop" | genre:"neue deutsche welle"
      | genre:"deathrock" | genre:"ebm" | genre:"industrial" | genre:"italo disco")
   override: genre-New Wave & Synthpop
-- name: Indie & Britpop
+- name: Indie and Rock
   group: Genres
-  description: From Madchester to jangling guitars, shoegaze and the softer edges of indie pop.
+  description: Jangling indie guitars, Britpop and shoegaze alongside classic rock, punk and metal.
   expression: |-
     (genre:"indie" | genre:"indie rock" | genre:"indie pop" | genre:"britpop"
      | genre:"madchester" | genre:"jangle pop" | genre:"shoegaze" | genre:"dream pop"
      | genre:"chamber pop" | genre:"bedroom pop" | genre:"neo-psychedelic"
-     | genre:"slowcore" | genre:"lo-fi indie" | genre:"egg punk" | genre:"german indie"
-     | genre:"hindi indie" | genre:"indonesian indie" | genre:"latin alternative"
-     | genre:"latin indie")
-  override: genre-Indie & Britpop
-- name: Rock
-  group: Genres
-  description: Guitars turned up, from blues and classic rock to alternative, progressive and heavier sounds.
-  expression: |-
-    (genre:"rock" | genre:"classic rock" | genre:"alternative rock" | genre:"art rock"
+     | genre:"slowcore" | genre:"lo-fi indie" | genre:"egg punk"
+     | genre:"german indie" | genre:"hindi indie" | genre:"indonesian indie"
+     | genre:"latin alternative" | genre:"latin indie" | genre:"rock"
+     | genre:"classic rock" | genre:"alternative rock" | genre:"art rock"
      | genre:"progressive rock" | genre:"psychedelic rock" | genre:"space rock"
-     | genre:"glam rock" | genre:"hard rock" | genre:"blues rock" | genre:"garage rock"
-     | genre:"grunge" | genre:"post-grunge" | genre:"punk" | genre:"pop punk"
-     | genre:"post-rock" | genre:"gothic rock" | genre:"industrial rock"
-     | genre:"alternative metal" | genre:"proto-punk" | genre:"funk rock"
-     | genre:"rockabilly" | genre:"acid rock" | genre:"aor" | genre:"djent"
-     | genre:"drone metal" | genre:"emo" | genre:"hardcore" | genre:"hardcore punk"
-     | genre:"indie punk" | genre:"indorock" | genre:"industrial metal"
-     | genre:"k-rock" | genre:"krautrock" | genre:"math rock" | genre:"mathcore"
-     | genre:"metal" | genre:"metalcore" | genre:"midwest emo" | genre:"nu metal"
-     | genre:"progressive metal" | genre:"psychobilly" | genre:"queercore"
-     | genre:"rap rock" | genre:"riot grrrl" | genre:"rock and roll"
-     | genre:"rock québécois" | genre:"ska punk" | genre:"sludge metal"
-     | genre:"southern rock" | genre:"stoner rock")
-  override: genre-Rock
+     | genre:"glam rock" | genre:"hard rock" | genre:"blues rock"
+     | genre:"garage rock" | genre:"grunge" | genre:"post-grunge" | genre:"punk"
+     | genre:"pop punk" | genre:"post-rock" | genre:"gothic rock"
+     | genre:"industrial rock" | genre:"alternative metal" | genre:"proto-punk"
+     | genre:"funk rock" | genre:"rockabilly" | genre:"acid rock" | genre:"aor"
+     | genre:"djent" | genre:"drone metal" | genre:"emo" | genre:"hardcore"
+     | genre:"hardcore punk" | genre:"indie punk" | genre:"indorock"
+     | genre:"industrial metal" | genre:"k-rock" | genre:"krautrock"
+     | genre:"math rock" | genre:"mathcore" | genre:"metal" | genre:"metalcore"
+     | genre:"midwest emo" | genre:"nu metal" | genre:"progressive metal"
+     | genre:"psychobilly" | genre:"queercore" | genre:"rap rock"
+     | genre:"riot grrrl" | genre:"rock and roll" | genre:"rock québécois"
+     | genre:"ska punk" | genre:"sludge metal" | genre:"southern rock"
+     | genre:"stoner rock")
+  override: genre-Indie and Rock
 - name: Pop
   group: Genres
   description: Big choruses and left-field pop, with room for a soft spot or two.
@@ -172,15 +161,3 @@
      | genre:"moroccan pop" | genre:"pop québécoise" | genre:"retro pop"
      | genre:"schlager" | genre:"schlagerparty" | genre:"variété française")
   override: genre-Pop
-- name: Soul & R&B
-  group: Genres
-  description: Soul singers, funk grooves and R&B, from Motown to neo soul.
-  expression: |-
-    (genre:"soul" | genre:"classic soul" | genre:"motown" | genre:"northern soul"
-     | genre:"retro soul" | genre:"philly soul" | genre:"neo soul" | genre:"indie soul"
-     | genre:"r&b" | genre:"alternative r&b" | genre:"uk r&b" | genre:"quiet storm"
-     | genre:"funk" | genre:"disco" | genre:"new jack swing" | genre:"soul blues"
-     | genre:"pop soul" | genre:"afro soul" | genre:"afro r&b" | genre:"afrobeat"
-     | genre:"classic blues" | genre:"contemporary r&b" | genre:"doo-wop"
-     | genre:"modern blues" | genre:"post-disco" | genre:"afrobeats")
-  override: genre-Soul & R&B

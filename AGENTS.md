@@ -82,7 +82,7 @@ uv run --locked spotify-lab batch --yaml playlist.yaml --compile-only
 uv run --locked python -m unittest
 ```
 
-Check the generated diff and counts. The plan has 15 local buckets, 32 main and eight
+Check the generated diff and counts. The plan has 10 local buckets, 30 main and eight
 holiday targets. Adding or removing targets intentionally changes that count.
 Removing a rule stops managing its Spotify playlist. It does not delete it.
 
