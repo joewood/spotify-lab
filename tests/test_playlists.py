@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import pandas as pd
+from spotipy.exceptions import SpotifyException
 
 from spotify_lab.cli import main
 from spotify_lab.spotidf import SpotifyClient, playlist_changes
@@ -22,7 +23,9 @@ class PlaylistTests(unittest.TestCase):
     def test_repeated_sync(self):
         target = tracks(("us", "saved", None), ("uk", "saved", None))
         returned = tracks(("fr", "us", None))
-        self.client._fetch_playlist_tracks = Mock(side_effect=[tracks(), returned, returned])
+        self.client._fetch_playlist_tracks = Mock(
+            side_effect=[tracks(), returned, returned]
+        )
         for _ in range(2):
             self.client.update_playlist(target, "mix", target)
         self.api.playlist_add_items.assert_called_once_with("123", ["us"], position=0)
@@ -54,11 +57,20 @@ class PlaylistTests(unittest.TestCase):
         for col in ["name", "genres", "album_genres", "genres_artist1"]:
             lab._lib[col] = None
         self.client._fetch_playlist_tracks = Mock(return_value=tracks(("y", "x", None)))
-        self.assertEqual(list(lab._include_playlists(lab._lib, ["mix"]).track_uri), ["a", "b"])
-        self.assertEqual(list(lab._exclude_playlists(lab._lib, ["mix"]).track_uri), ["c"])
+        self.assertEqual(
+            list(lab._include_playlists(lab._lib, ["mix"]).track_uri), ["a", "b"]
+        )
+        self.assertEqual(
+            list(lab._exclude_playlists(lab._lib, ["mix"]).track_uri), ["c"]
+        )
         self.client.update_playlist = Mock()
         lab.update_playlist("mix", exclude_holiday=False, limit=2)
-        self.assertEqual(list(self.client.update_playlist.call_args.kwargs["new_tracks_df"].track_uri), ["a", "c"])
+        self.assertEqual(
+            list(
+                self.client.update_playlist.call_args.kwargs["new_tracks_df"].track_uri
+            ),
+            ["a", "c"],
+        )
 
     def test_batch_order(self):
         self.client._add_tracks("123", [str(i) for i in range(201)])
@@ -68,8 +80,17 @@ class PlaylistTests(unittest.TestCase):
     @patch("sys.argv", ["spotify-lab", "duplicates"])
     @patch("spotify_lab.cli.Spotilab")
     def test_duplicate_report_is_read_only(self, lab):
-        lab.return_value._lib = pd.DataFrame([{"artist": "x", "name": "a", "duration_ms": 1,
-                                                   "track_uri": "us", "original_uri": "uk"}])
+        lab.return_value._lib = pd.DataFrame(
+            [
+                {
+                    "artist": "x",
+                    "name": "a",
+                    "duration_ms": 1,
+                    "track_uri": "us",
+                    "original_uri": "uk",
+                }
+            ]
+        )
         with self.assertRaises(SystemExit):
             main()
         self.assertEqual(lab.return_value._client.mock_calls, [])
@@ -78,17 +99,30 @@ class PlaylistTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
 
         api = self.api
-        song = {"id": "us", "uri": "spotify:track:us", "name": "song",
-                    "album": {"id": "album", "name": "album"},
-                    "artists": [{"id": "artist", "name": "artist"}],
-                    "linked_from": {"id": "saved"}, "external_ids": {"isrc": "GBABC1234567"}}
+        song = {
+            "id": "us",
+            "uri": "spotify:track:us",
+            "name": "song",
+            "album": {"id": "album", "name": "album"},
+            "artists": [{"id": "artist", "name": "artist"}],
+            "linked_from": {"id": "saved"},
+            "external_ids": {"isrc": "GBABC1234567"},
+        }
         api.current_user_saved_tracks.return_value = {
-            "items": [{"track": song, "added_at": "today"}], "total": 1, "next": None}
+            "items": [{"track": song, "added_at": "today"}],
+            "total": 1,
+            "next": None,
+        }
         self.client._playlists_cache[0].update(snapshot_id="one", items={"total": 2})
         other = dict(song, id="uk", uri="spotify:track:uk", linked_from=None)
         api.playlist_items.return_value = {
-            "items": [{"item": other, "added_at": "today"}, {"track": None}], "next": None}
-        with TemporaryDirectory() as folder, patch("spotify_lab.spotidf.CONFIG_ROOT", folder):
+            "items": [{"item": other, "added_at": "today"}, {"track": None}],
+            "next": None,
+        }
+        with (
+            TemporaryDirectory() as folder,
+            patch("spotify_lab.spotidf.CONFIG_ROOT", folder),
+        ):
             self.client._get_library_tracks()
             self.client._fetch_playlist_tracks("mix")
             lib = self.client._get_library_tracks(cache_only=True)
@@ -102,14 +136,33 @@ class PlaylistTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
 
         api = self.api
-        page = {"items": [], "total": 0, "next": "https://api.spotify.com/v1/me/tracks?offset=50"}
+        page = {
+            "items": [],
+            "total": 0,
+            "next": "https://api.spotify.com/v1/me/tracks?offset=50",
+        }
         api.current_user_saved_tracks.return_value = page
         api.next.return_value = {"items": [], "next": None}
-        api.albums.return_value = {"albums": [{"id": "album", "release_date": "2020",
-            "release_date_precision": "year", "album_type": "album", "genres": []}]}
+        api.albums.return_value = {
+            "albums": [
+                {
+                    "id": "album",
+                    "release_date": "2020",
+                    "release_date_precision": "year",
+                    "album_type": "album",
+                    "genres": [],
+                }
+            ]
+        }
         self.client._playlists_cache[0].update(snapshot_id="one", items={"total": 1})
-        api.playlist_items.return_value = {"items": [], "next": page["next"] + "&market=GB"}
-        with TemporaryDirectory() as folder, patch("spotify_lab.spotidf.CONFIG_ROOT", folder):
+        api.playlist_items.return_value = {
+            "items": [],
+            "next": page["next"] + "&market=GB",
+        }
+        with (
+            TemporaryDirectory() as folder,
+            patch("spotify_lab.spotidf.CONFIG_ROOT", folder),
+        ):
             self.client._get_library_tracks()
             self.client._get_albums({"album"})
             self.client._fetch_playlist_tracks("mix")
@@ -140,28 +193,66 @@ class PlaylistTests(unittest.TestCase):
         self.client.update_playlist(target, "mix", target)
         api = self.api
         api.playlist_add_items.assert_called_once_with("123", ["new"], position=0)
-        api.playlist_remove_all_occurrences_of_items.assert_called_once_with("123", ["obsolete"])
+        api.playlist_remove_all_occurrences_of_items.assert_called_once_with(
+            "123", ["obsolete"]
+        )
 
     def test_full_refresh_rebuilds_from_empty_cache(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
 
         api = self.api
-        song = {"id": "t", "uri": "spotify:track:t", "name": "song",
-                    "album": {"id": "a", "name": "album"},
-                    "artists": [{"id": "b", "name": "artist"}]}
+        song = {
+            "id": "t",
+            "uri": "spotify:track:t",
+            "name": "song",
+            "album": {"id": "a", "name": "album"},
+            "artists": [{"id": "b", "name": "artist"}],
+        }
         item = {"track": song, "added_at": "today"}
-        api.current_user_saved_tracks.return_value = {"items": [item], "total": 1, "next": None}
-        api.albums.return_value = {"albums": [{"id": "a", "release_date": "2020",
-            "release_date_precision": "year", "album_type": "album", "genres": []}]}
-        api.artists.return_value = {"artists": [{"id": "b", "genres": [], "popularity": 1,
-            "followers": {"total": 1}, "uri": "spotify:artist:b"}]}
+        api.current_user_saved_tracks.return_value = {
+            "items": [item],
+            "total": 1,
+            "next": None,
+        }
+        api.albums.return_value = {
+            "albums": [
+                {
+                    "id": "a",
+                    "release_date": "2020",
+                    "release_date_precision": "year",
+                    "album_type": "album",
+                    "genres": [],
+                }
+            ]
+        }
+        api.artists.return_value = {
+            "artists": [
+                {
+                    "id": "b",
+                    "genres": [],
+                    "popularity": 1,
+                    "followers": {"total": 1},
+                    "uri": "spotify:artist:b",
+                }
+            ]
+        }
         self.client._playlists_cache[0].update(snapshot_id="one", items={"total": 1})
         self.client._playlists_cache.append({"name": "later"})
         api.playlist_items.return_value = {"items": [item], "next": None}
-        with TemporaryDirectory() as folder, patch("spotify_lab.spotidf.CONFIG_ROOT", folder):
+        with (
+            TemporaryDirectory() as folder,
+            patch("spotify_lab.spotidf.CONFIG_ROOT", folder),
+        ):
             root = Path(folder)
-            for name in ("mytracks", "myalbums", "artists", "mix", "later", "unrelated"):
+            for name in (
+                "mytracks",
+                "myalbums",
+                "artists",
+                "mix",
+                "later",
+                "unrelated",
+            ):
                 (root / f"{name}.parquet").write_bytes(b"stale")
             token = root / ".spotilab_token.json"
             token.write_bytes(b"login")
@@ -175,7 +266,9 @@ class PlaylistTests(unittest.TestCase):
             song["id"] = "new"
             with self.assertRaisesRegex(RuntimeError, "offline"):
                 self.client.full_refresh()
-            self.assertEqual(self.client._get_library_tracks(True).track_id.iloc[0], "t")
+            self.assertEqual(
+                self.client._get_library_tracks(True).track_id.iloc[0], "t"
+            )
 
     @patch("sys.argv", ["spotify-lab", "update-cache", "--full", "--playlist", "mix"])
     @patch("spotify_lab.cli.Spotilab")
@@ -189,12 +282,17 @@ class PlaylistTests(unittest.TestCase):
         audio = tracks(("audio", None, "same"))
         video = tracks(("video", None, "same"))
         self.assertEqual(playlist_changes(video, video, audio), ([], []))
-        self.assertEqual(playlist_changes(video, video, audio, video_uris={"video"}),
-                         (["audio"], ["video"]))
-        self.assertEqual(playlist_changes(video, video, video, video_uris={"video"}), ([], []))
+        self.assertEqual(
+            playlist_changes(video, video, audio, video_uris={"video"}),
+            (["audio"], ["video"]),
+        )
+        self.assertEqual(
+            playlist_changes(video, video, video, video_uris={"video"}), ([], [])
+        )
         with self.assertRaisesRegex(ValueError, "relinked"):
-            playlist_changes(video, video, tracks(("audio", "video", "same")),
-                             video_uris={"video"})
+            playlist_changes(
+                video, video, tracks(("audio", "video", "same")), video_uris={"video"}
+            )
 
     def test_video_filter_before_limit(self):
         lab = Spotilab.__new__(Spotilab)
@@ -216,9 +314,20 @@ class PlaylistTests(unittest.TestCase):
         with TemporaryDirectory() as folder, patch("spotify_lab.cli.Spotilab") as lab:
             path = Path(folder) / "videos.txt"
             track = "a" * 22
-            path.write_text(f"https://open.spotify.com/track/{track}?si=test\n{track}\n")
-            with patch("sys.argv", ["spotify-lab", "playlist", "Videos",
-                                    "--video-only", "--video-file", str(path)]):
+            path.write_text(
+                f"https://open.spotify.com/track/{track}?si=test\n{track}\n"
+            )
+            with patch(
+                "sys.argv",
+                [
+                    "spotify-lab",
+                    "playlist",
+                    "Videos",
+                    "--video-only",
+                    "--video-file",
+                    str(path),
+                ],
+            ):
                 main()
             kwargs = lab.return_value.update_playlist.call_args.kwargs
             self.assertEqual(kwargs["video_uris"], {"spotify:track:" + track})
@@ -226,3 +335,30 @@ class PlaylistTests(unittest.TestCase):
                 path.write_text(invalid)
                 with self.assertRaises(ValueError):
                     read_video_tracks(path)
+
+    def test_deleted_playlist_is_recreated_and_synced(self):
+        target = tracks(("new", None, None))
+        existing = tracks(("old", None, None))
+        self.client._fetch_named_playlist = Mock(
+            side_effect=[
+                {"name": "mix", "id": "old-id"},
+                None,
+            ]
+        )
+        self.client._fetch_playlist_tracks = Mock(
+            side_effect=[existing, tracks(), tracks()]
+        )
+        self.client.fetch_playlists = Mock(return_value=[])
+        self.client._create_playlist = Mock(
+            return_value={"name": "mix", "id": "new-id"}
+        )
+        self.client._delete_tracks = Mock(
+            side_effect=SpotifyException(404, -1, "Resource not found")
+        )
+        self.client._add_tracks = Mock()
+
+        self.client.update_playlist(target, "mix", target)
+
+        self.client._create_playlist.assert_called_once_with(name="mix", description="")
+        self.client._delete_tracks.assert_called_once_with("old-id", ["old"])
+        self.client._add_tracks.assert_called_once_with("new-id", ["new"])

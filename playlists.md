@@ -7,7 +7,7 @@ Use `genre-bucket:"Movies"` to reference a [local genre bucket](genre-buckets.md
 Buckets include holiday music. Subtract `playlist:"Holiday Songs"` in everyday
 playlists that should exclude it.
 
-## Recent music
+## Debug
 
 ### Genreless
 
@@ -15,6 +15,47 @@ The ones Spotify couldn't put a label on. Probably best to hit shuffle.
 
     genre:"NONE"
     - playlist:"Holiday Songs"
+
+## Autos
+
+Mood music
+
+### Brit-Pop
+
+From Madchester to jangling guitars, shoegaze and the softer edges of indie pop
+
+    (library & genre-bucket:"Indie & Britpop" )
+    - genre-bucket:"Jazz"
+    - playlist:"Holiday Songs"
+
+### Dinner Party
+
+Quiet grooves for coffee, cooking and long conversations over dinner
+
+    (library & (genre-bucket:"Dinner & Coffee Lounge" | genre-bucket:"Folk & Singer Songwriter"))
+    - genre-bucket:"Other Instrumental"
+    - genre-bucket:"Electronic"
+    - genre-bucket:"Classical Music"
+    - genre-bucket:"Pop"
+    - playlist:"Holiday Songs"
+
+### Bubble Grunge
+
+Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.
+
+    (artist:"Wolf Alice" | artist:"English Teacher" | artist:"Wet Leg" | artist:"CMAT"
+     | artist:"The Last Dinner Party" | artist:"Suki Waterhouse")
+    - playlist:"Holiday Songs"
+
+### Classical
+
+Concertos, chamber works, opera and choral music, from early music to living composers.
+
+    (library & (genre-bucket:"Classical Music"))
+    - playlist:"Holiday Songs"
+
+
+## Recent releases
 
 ### New In Review
 
@@ -44,8 +85,6 @@ A rolling year of new releases, all the way from yesterday back to this time las
     | genre-bucket:"Classical Music"
     | genre-bucket:"Movies"   )
     - playlist:"Holiday Songs"
-
-## Recent releases
 
 ### New Mix Takes
 
@@ -253,13 +292,6 @@ That voice, from the synths of Yazoo to Alison Moyet's solo records.
     - playlist:"Holiday Songs"
 
 
-### Bubble Grunge 2
-
-Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.
-
-    (artist:"Wolf Alice" | artist:"English Teacher" | artist:"Wet Leg" | artist:"CMAT"
-     | artist:"The Last Dinner Party" | artist:"Suki Waterhouse")
-    - playlist:"Holiday Songs"
 
 ## Holidays
 

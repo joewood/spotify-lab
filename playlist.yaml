@@ -1,19 +1,49 @@
 # Generated from Markdown. Edit the source rules.
 - name: Genreless
-  group: Recent music
+  group: Debug
   description: The ones Spotify couldn't put a label on. Probably best to hit shuffle.
   expression: |-
     genre:"NONE"
     - playlist:"Holiday Songs"
+- name: Brit-Pop
+  group: Autos
+  description: From Madchester to jangling guitars, shoegaze and the softer edges of indie pop
+  expression: |-
+    (library & genre-bucket:"Indie & Britpop" )
+    - genre-bucket:"Jazz"
+    - playlist:"Holiday Songs"
+- name: Dinner Party
+  group: Autos
+  description: Quiet grooves for coffee, cooking and long conversations over dinner
+  expression: |-
+    (library & (genre-bucket:"Dinner & Coffee Lounge" | genre-bucket:"Folk & Singer Songwriter"))
+    - genre-bucket:"Other Instrumental"
+    - genre-bucket:"Electronic"
+    - genre-bucket:"Classical Music"
+    - genre-bucket:"Pop"
+    - playlist:"Holiday Songs"
+- name: Bubble Grunge
+  group: Autos
+  description: Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.
+  expression: |-
+    (artist:"Wolf Alice" | artist:"English Teacher" | artist:"Wet Leg" | artist:"CMAT"
+     | artist:"The Last Dinner Party" | artist:"Suki Waterhouse")
+    - playlist:"Holiday Songs"
+- name: Classical
+  group: Autos
+  description: Concertos, chamber works, opera and choral music, from early music to living composers.
+  expression: |-
+    (library & (genre-bucket:"Classical Music"))
+    - playlist:"Holiday Songs"
 - name: New In Review
-  group: Recent music
+  group: Recent releases
   description: The last 13 days of discoveries. Catch them here before they graduate to Recently Added.
   expression: |-
     (library & added-after:T-13)
     - playlist:"Noise"
     - playlist:"Holiday Songs"
 - name: Recently Added
-  group: Recent music
+  group: Recent releases
   description: The last six months of discoveries, once they've had their turn on New In Review.
   expression: |-
     (library & added-after:T-6M)
@@ -23,7 +53,7 @@
     - playlist:"Noise"
     - playlist:"Holiday Songs"
 - name: Good Year
-  group: Recent music
+  group: Recent releases
   description: A rolling year of new releases, all the way from yesterday back to this time last year.
   expression: |-
     (library & released-after:T-365)
@@ -206,13 +236,6 @@
   description: That voice, from the synths of Yazoo to Alison Moyet's solo records.
   expression: |-
     (artist:"Alison Moyet" | artist:"Yazoo")
-    - playlist:"Holiday Songs"
-- name: Bubble Grunge 2
-  group: Artists
-  description: Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.
-  expression: |-
-    (artist:"Wolf Alice" | artist:"English Teacher" | artist:"Wet Leg" | artist:"CMAT"
-     | artist:"The Last Dinner Party" | artist:"Suki Waterhouse")
     - playlist:"Holiday Songs"
 - name: December
   group: Holidays

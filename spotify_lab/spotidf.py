@@ -15,6 +15,7 @@ import pandas as pd
 from flask import Flask, request
 from spotipy import Spotify
 from spotipy.cache_handler import CacheFileHandler
+from spotipy.exceptions import SpotifyException
 from spotipy.oauth2 import SpotifyPKCE
 from werkzeug.serving import make_server
 
@@ -139,7 +140,15 @@ class TrackIndex:
         return frame["track_uri"].map(self.key).isin({self.key(i) for i in identifiers})
 
 
-def playlist_changes(lib, target, existing, dedupe=True, video_uris=None, library_index=None, preferred_uris=()):
+def playlist_changes(
+    lib,
+    target,
+    existing,
+    dedupe=True,
+    video_uris=None,
+    library_index=None,
+    preferred_uris=(),
+):
     if library_index is None:
         index = TrackIndex(lib, target, existing)
     else:
@@ -166,8 +175,11 @@ def playlist_changes(lib, target, existing, dedupe=True, video_uris=None, librar
                 remove.append(original or row.track_uri)
                 continue
             key = index.key(row.track_uri)
-            if (video_uris is None and wanted.get(key) in preferred_uris
-                    and wanted[key] not in (row.track_uri, original)):
+            if (
+                video_uris is None
+                and wanted.get(key) in preferred_uris
+                and wanted[key] not in (row.track_uri, original)
+            ):
                 remove.append(original or row.track_uri)
                 continue
             stored.setdefault(key, []).append(original or row.track_uri)
@@ -191,6 +203,8 @@ def playlist_changes(lib, target, existing, dedupe=True, video_uris=None, librar
 class SpotifyClient:
     _cache_dir: Path
     _history_root: Path
+    _spotify: Any
+    _playlists_cache: list[dict[str, Any]]
 
     def __init__(self, *, library_write=False) -> None:
         self.logger = logging.getLogger("spotidf.spotify_client")
@@ -331,13 +345,19 @@ class SpotifyClient:
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_TTY"):
             return True
 
-        return bool(os.name != "nt" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")))
+        return bool(
+            os.name != "nt"
+            and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+        )
 
     def _next_market_page(self, page):
         # Preserve Spotify's pagination parameters even if the link omits market.
         url = urlparse(page["next"])
-        params = [(k, v) for k, v in parse_qsl(url.query, keep_blank_values=True)
-                  if k != "market"]
+        params = [
+            (k, v)
+            for k, v in parse_qsl(url.query, keep_blank_values=True)
+            if k != "market"
+        ]
         params.append(("market", MARKET))
         link = url._replace(query=urlencode(params)).geturl()
         return self._spotify.next({**page, "next": link})
@@ -374,6 +394,7 @@ class SpotifyClient:
 
     def _get_library_tracks(self, cache_only=False):
         from .like_history import with_first_likes
+
         # Set up the SpotifyOAuth object
         library = self.cache_dir / "mytracks.parquet"
         # Get the user's library tracks
@@ -438,12 +459,16 @@ class SpotifyClient:
             results = self._next_market_page(results)
 
         if len(rows) != expected:
-            raise RuntimeError("Incomplete saved tracks response, keeping previous cache")
+            raise RuntimeError(
+                "Incomplete saved tracks response, keeping previous cache"
+            )
         if rows:
             library_df = pd.DataFrame(rows).drop_duplicates()
         print(f"Loaded {len(library_df)} saved tracks")
         library_df = with_first_likes(
-            library_df, getattr(self, "_history_root", self.cache_dir), save_to=self.cache_dir
+            library_df,
+            getattr(self, "_history_root", self.cache_dir),
+            save_to=self.cache_dir,
         )
         library_df.to_parquet(library)
         return library_df
@@ -611,8 +636,15 @@ class SpotifyClient:
     def fetch_library_dataframe(self, cache_only: bool):
         df = self._get_library_tracks(cache_only)
         if df.empty:
-            return df.reindex(columns=[*df.columns, "release_date", "album_genres",
-                                       "genres", "genres_artist1"])
+            return df.reindex(
+                columns=[
+                    *df.columns,
+                    "release_date",
+                    "album_genres",
+                    "genres",
+                    "genres_artist1",
+                ]
+            )
         # print length of df
         album_ids_set = set(df["album_id"].to_list())
         albums = self._get_albums(album_ids_set, cache_only)
@@ -645,20 +677,25 @@ class SpotifyClient:
     def _add_tracks(self, playlist_id: str, uris: list[str]):
         clean_uris = [uri for uri in uris if isinstance(uri, str) and uri]
         for start in range(0, len(clean_uris), 100):
-            self._spotify.playlist_add_items(playlist_id, clean_uris[start:start + 100], position=start)
+            self._spotify.playlist_add_items(
+                playlist_id, clean_uris[start : start + 100], position=start
+            )
 
     def _delete_tracks(self, playlist_id: str, uris: list[str]):
         clean_uris = [uri for uri in uris if isinstance(uri, str) and uri]
         for chunks in [clean_uris[i : i + 100] for i in range(0, len(clean_uris), 100)]:
             self._spotify.playlist_remove_all_occurrences_of_items(playlist_id, chunks)
 
-    def _create_playlist(self, name: str, description: str):
+    def _create_playlist(self, name: str, description: str) -> dict[str, Any]:
         print(f"Creating playlist {name}")
         user_id = self._spotify.me()["id"]
         self._spotify.user_playlist_create(
             user=user_id, name=name, description=description, public=True
         )
-        return self._fetch_named_playlist(name, force_update=True)
+        created = self._fetch_named_playlist(name, force_update=True)
+        if created is None:
+            raise RuntimeError(f"Spotify did not return newly created playlist {name}")
+        return created
 
     def fetch_playlists(self) -> list[dict[str, Any]]:
         """
@@ -713,7 +750,11 @@ class SpotifyClient:
         data: list[dict[str, Any]] = []
         for item in tracks:
             track = item.get("track") or item.get("item")
-            if not track or not track.get("uri") or track.get("type", "track") != "track":
+            if (
+                not track
+                or not track.get("uri")
+                or track.get("type", "track") != "track"
+            ):
                 continue
             data.append(
                 {
@@ -732,7 +773,9 @@ class SpotifyClient:
         df.to_parquet(playlist_cache_path)
         return df
 
-    def _fetch_named_playlist(self, playlist_name: str, force_update=False):
+    def _fetch_named_playlist(
+        self, playlist_name: str, force_update=False
+    ) -> dict[str, Any] | None:
         if force_update:
             self._playlists_cache = self.fetch_playlists()
         _playlists = self._playlists_cache
@@ -754,20 +797,30 @@ class SpotifyClient:
     def begin_batch(self, choices, index):
         self._batch_index = index
         self._batch_members = {}
-        self._preferred = {uri: choice.playable for choice in choices for uri in choice.listings}
+        self._preferred = {
+            uri: choice.playable for choice in choices for uri in choice.listings
+        }
 
     def bucket_path(self, name):
         from urllib.parse import quote
-        return self.cache_dir / "genres" / ("genre-bucket-" + quote(name, safe=" &-") + ".parquet")
+
+        return (
+            self.cache_dir
+            / "genres"
+            / ("genre-bucket-" + quote(name, safe=" &-") + ".parquet")
+        )
 
     def save_bucket(self, name, tracks):
         from tempfile import NamedTemporaryFile
+
         path = self.bucket_path(name)
         path.parent.mkdir(exist_ok=True)
         with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
             tmp = Path(temp.name)
         try:
-            tracks[["track_uri", "original_uri", "isrc"]].drop_duplicates().to_parquet(tmp, index=False)
+            tracks[["track_uri", "original_uri", "isrc"]].drop_duplicates().to_parquet(
+                tmp, index=False
+            )
             tmp.replace(path)
         finally:
             tmp.unlink(missing_ok=True)
@@ -778,7 +831,9 @@ class SpotifyClient:
         if playlist_name.startswith("genre-bucket:"):
             if members is not None and playlist_name in members:
                 return members[playlist_name]
-            tracks = pd.read_parquet(self.bucket_path(playlist_name.removeprefix("genre-bucket:")))
+            tracks = pd.read_parquet(
+                self.bucket_path(playlist_name.removeprefix("genre-bucket:"))
+            )
             identifiers = set(tracks.track_uri)
             if members is not None:
                 members[playlist_name] = identifiers
@@ -799,10 +854,18 @@ class SpotifyClient:
         if (playlist.get("description") or "").strip():
             return
         # Check again just before writing. An omitted field is not evidence of a blank.
-        details = self._spotify.playlist(playlist["id"], fields="description", market=MARKET)
-        if not details or "description" not in details or (details["description"] or "").strip():
+        details = self._spotify.playlist(
+            playlist["id"], fields="description", market=MARKET
+        )
+        if (
+            not details
+            or "description" not in details
+            or (details["description"] or "").strip()
+        ):
             return
-        self._spotify.playlist_change_details(playlist["id"], description=description.strip())
+        self._spotify.playlist_change_details(
+            playlist["id"], description=description.strip()
+        )
         playlist["description"] = description.strip()
         print(f"Filled blank description for {playlist['name']}")
 
@@ -823,24 +886,80 @@ class SpotifyClient:
             )
         elif description:
             self._fill_blank_description(playlist, description)
-        existing = self._fetch_playlist_tracks(playlist_name)
+        existing = None
+        try:
+            existing = self._fetch_playlist_tracks(playlist_name)
+        except SpotifyException as exc:
+            if exc.http_status != 404:
+                raise
+
         if existing is None:
-            raise RuntimeError(f"Cannot read playlist {playlist_name}")
+            # The cached target can outlive the playlist itself. Refresh once,
+            # recreate the managed target, and continue against the real ID.
+            self._playlists_cache = self.fetch_playlists()
+            playlist = self._fetch_named_playlist(playlist_name)
+            if playlist is None:
+                playlist = self._create_playlist(
+                    name=playlist_name, description=description or ""
+                )
+            elif description:
+                self._fill_blank_description(playlist, description)
+            existing = self._fetch_playlist_tracks(playlist_name, dirty_cache=True)
+            if existing is None:
+                raise RuntimeError(f"Cannot read playlist {playlist_name}")
         preferred = getattr(self, "_preferred", {})
         if preferred and video_uris is None:
             new_tracks_df = new_tracks_df.copy()
             new_tracks_df["track_uri"] = new_tracks_df["track_uri"].replace(preferred)
-        direct = set(new_tracks_df.loc[new_tracks_df["original_uri"].isna(), "track_uri"]) if (
-            "original_uri" in new_tracks_df) else set()
+        direct = (
+            set(new_tracks_df.loc[new_tracks_df["original_uri"].isna(), "track_uri"])
+            if ("original_uri" in new_tracks_df)
+            else set()
+        )
         remove, add = playlist_changes(
-            lib, new_tracks_df, existing, dedupe, video_uris,
-            getattr(self, "_batch_index", None), preferred_uris=direct | set(preferred.values())
+            lib,
+            new_tracks_df,
+            existing,
+            dedupe,
+            video_uris,
+            getattr(self, "_batch_index", None),
+            preferred_uris=direct | set(preferred.values()),
         )
         print(f"{playlist_name}: removing {len(remove)}, adding {len(add)}")
-        if remove:
-            self._delete_tracks(playlist["id"], remove)
-        if add:
-            self._add_tracks(playlist["id"], add)
+        try:
+            if remove:
+                self._delete_tracks(playlist["id"], remove)
+            if add:
+                self._add_tracks(playlist["id"], add)
+        except SpotifyException as exc:
+            if exc.http_status != 404:
+                raise
+            print(f"{playlist_name}: target disappeared; refreshing and recreating")
+            self._playlists_cache = self.fetch_playlists()
+            playlist = self._fetch_named_playlist(playlist_name)
+            if playlist is None:
+                playlist = self._create_playlist(
+                    name=playlist_name, description=description or ""
+                )
+            elif description:
+                self._fill_blank_description(playlist, description)
+            existing = self._fetch_playlist_tracks(playlist_name, dirty_cache=True)
+            if existing is None:
+                raise RuntimeError(f"Cannot read playlist {playlist_name}")
+            remove, add = playlist_changes(
+                lib,
+                new_tracks_df,
+                existing,
+                dedupe,
+                video_uris,
+                getattr(self, "_batch_index", None),
+                preferred_uris=direct | set(preferred.values()),
+            )
+            print(f"{playlist_name}: retry removing {len(remove)}, adding {len(add)}")
+            if remove:
+                self._delete_tracks(playlist["id"], remove)
+            if add:
+                self._add_tracks(playlist["id"], add)
         if hasattr(self, "_batch_members"):
             # Later rules need membership only. Spotify snapshots invalidate
             # changed on-disk caches on the next run.
