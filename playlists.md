@@ -39,6 +39,12 @@ Quiet grooves for coffee, cooking and long conversations over dinner
     - genre-bucket:"Pop"
     - playlist:"Holiday Songs"
 
+### New Dinner Party
+
+The same quiet grooves for coffee, cooking and dinner, from the past five years.
+
+    (playlist:"Dinner Party (A)" & released-after:T-60M)
+
 ### Bubble Grunge
 
 Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.

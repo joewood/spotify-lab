@@ -22,6 +22,10 @@
     - genre-bucket:"Classical Music"
     - genre-bucket:"Pop"
     - playlist:"Holiday Songs"
+- name: New Dinner Party
+  group: Autos
+  description: The same quiet grooves for coffee, cooking and dinner, from the past five years.
+  expression: (playlist:"Dinner Party (A)" & released-after:T-60M)
 - name: Bubble Grunge
   group: Autos
   description: Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.
