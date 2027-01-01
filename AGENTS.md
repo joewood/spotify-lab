@@ -16,6 +16,11 @@ cache was requested. Daily maintenance expires old Noise entries and resolves du
 Use `batch` for playlist-only requests. If saved IDs change, the runner
 reloads the library once to verify the result before syncing playlists.
 
+Maintenance that includes Genreless checks up to five eligible recordings
+against MusicBrainz. Only append unique matches to existing genre- overrides.
+Preserve manual removals using the local addition history. Keep this out of
+ordinary batch runs, reports and previews.
+
 Report failures with the playlist name, error and completed count. Stop if
 Spotify authorization is unavailable. A first sign-in needs an interactive
 browser and the configured loopback redirect. Never put tokens in a prompt.
@@ -58,8 +63,9 @@ unchanged. When asked to edit and sync, validate first and run batch once.
   name. Only Spotify targets get ` (A)`. References use the actual name,
   including that suffix for generated playlists.
 - Expressions start with four spaces. Use double-quoted names and parentheses.
-  Intersection (&) binds before difference (-), then union (|). Include Noise
-  and Holiday Songs exclusions explicitly. No filters are implied by a date.
+  Intersection (&) binds before difference (-), then union (|). Explicitly exclude
+  Noise only in rules using `added` comparisons. Keep Holiday Songs exclusions
+  explicit. No filters are implied by a date.
 - Use playlist:"Name (A)" for generated results, playlist:"Name" for Spotify
   inputs and genre-bucket:"Name" for local Parquet sets. Both plans are sorted
   together by graphlib. Inspect dependencies with spotify-lab graph.

@@ -7,11 +7,21 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from spotify_lab.expressions import LibrarySets, Source
+from spotify_lab.expressions import LibrarySets, parse_expression
 from spotify_lab.release_dates import release_dates
 
 
 class ReleaseTests(TestCase):
+    def test_comparison_boundaries(self):
+        frame = pd.DataFrame(dict(track_uri=["a"], release_date=[pd.Timestamp("1990-01-01")],
+                                  added_at=["2020-01-01"], first_liked_at=["1990-01-01"]))
+        sets = LibrarySets(SimpleNamespace(_lib=frame, _index=SimpleNamespace(key=str)))
+        for field in ("added", "released"):
+            for op in ("<", "<=", ">", ">="):
+                with self.subTest(field=field, op=op):
+                    ref = parse_expression(f"{field}{op}1990-01-01")
+                    self.assertEqual(sets.source(ref), {"a"} if "=" in op else set())
+
     def test_remaster_uses_matching_date_on_both_sides(self):
         frame = pd.DataFrame(
             [
@@ -43,8 +53,8 @@ class ReleaseTests(TestCase):
             path.write_text(json.dumps([match]))
             frame["recording_date"] = release_dates(frame, root)
         sets = LibrarySets(SimpleNamespace(_lib=frame, _index=SimpleNamespace(key=str)))
-        self.assertEqual(sets.source(Source("released-before", "1990-01-01")), {"a"})
-        self.assertFalse(sets.source(Source("released-after", "1990-01-01")))
+        self.assertEqual(sets.source(parse_expression("released < 1990-01-01")), {"a"})
+        self.assertFalse(sets.source(parse_expression("released >= 1990-01-01")))
         self.assertEqual(frame.release_date.iloc[0].year, 2022)
 
     def test_album_remaster_budget_and_cache_only(self):

@@ -5,7 +5,12 @@ These sets classify liked recordings across all dates, including holiday music.
 
 A recording can match multiple buckets. To correct a match, add the recording
 to one or more linked `genre-` playlists. Those assignments replace automatic
-matches until you remove them. The daily job only reads these playlists.
+matches until you remove them. Daily maintenance can add up to five Genreless
+recordings across these playlists using MusicBrainz. It never removes picks.
+
+The `genre:"NONE"` groups give untagged recordings a default bucket by artist.
+These artists had at least four distinct liked recordings across the first two
+credits when selected. The lists are fixed until we review them again.
 
 ## Genres
 
@@ -16,7 +21,10 @@ Opening titles, closing credits and the music that made me stay in my seat.
 Manual override · [genre-Movies](https://open.spotify.com/playlist/3fSv6JTj2w1ohrYYBi0q3u)
 
     (genre:"soundtrack" | genre:"score" | genre:"orchestral soundtrack" | genre:"scorecore"
-     | genre:"british soundtrack" | genre:"classic soundtrack")
+     | genre:"british soundtrack" | genre:"classic soundtrack"
+     | (genre:"NONE" &
+       (artist:"Christian Lundberg" | artist:"Craig Armstrong" | artist:"Dan Levy"
+        | artist:"Solomon Grey")))
 
 ### Guitarra Clasica
 
@@ -26,7 +34,11 @@ Manual override · [genre-Guitarra Clasica](https://open.spotify.com/playlist/0D
 
     (genre:"classical guitar" | genre:"guitarra clasica" | genre:"flamenco"
      | genre:"spanish classical" | genre:"tango"
-     | artist:"José Méndez" | artist:"Christina Sandsengen")
+     | artist:"José Méndez" | artist:"Christina Sandsengen"
+     | (genre:"NONE" &
+       (artist:"Ana Vidović" | artist:"Federico Moreno Torroba" | artist:"Francisco Tárrega"
+        | artist:"Manuel Barrueco" | artist:"Rodrigo y Gabriela" | artist:"Roland Dyens"
+        | artist:"Xuefei Yang")))
     - genre-bucket:"Movies"
 
 ### Classical Music
@@ -41,7 +53,9 @@ Manual override · [genre-Classical Music](https://open.spotify.com/playlist/1tm
      | genre:"ballet" | genre:"choral" | genre:"early music" | genre:"renaissance"
      | genre:"baroque" | genre:"impressionism" | genre:"post-romantic era"
      | genre:"classical crossover" | genre:"japanese classical" | genre:"expressionism"
-     | genre:"gregorian chant")
+     | genre:"gregorian chant"
+     | (genre:"NONE" &
+       (artist:"Jess Gillam")))
     - genre-bucket:"Movies"
     - genre-bucket:"Guitarra Clasica"
     - playlist:"Shaken And Stirred"
@@ -54,7 +68,10 @@ Manual override · [genre-Other Instrumental](https://open.spotify.com/playlist/
 
     (genre:"neoclassical" | genre:"minimalism" | genre:"new age" | genre:"ambient"
      | genre:"space music" | genre:"electroacoustic" | genre:"electronic classical"
-     | genre:"instrumental" | genre:"solo piano")
+     | genre:"instrumental" | genre:"solo piano"
+     | (genre:"NONE" &
+       (artist:"Colin Stetson" | artist:"Dardust" | artist:"Kfir Ochaion"
+        | artist:"Yann Tiersen")))
     - genre-bucket:"Movies"
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
@@ -72,7 +89,9 @@ Manual override · [genre-Jazz & Swing](https://open.spotify.com/playlist/1FiRvn
      | genre:"vocal jazz" | genre:"latin jazz" | genre:"brazilian jazz"
      | genre:"afro-cuban jazz" | genre:"french jazz" | genre:"boogie-woogie"
      | genre:"ragtime" | genre:"big band" | genre:"swing music"
-     | genre:"adult standards" | genre:"swing" | genre:"electro swing")
+     | genre:"adult standards" | genre:"swing" | genre:"electro swing"
+     | (genre:"NONE" &
+       (artist:"Jon Batiste" | artist:"Melanie De Biasio")))
 
 ### Easy Listening
 
@@ -102,7 +121,20 @@ Manual override · [genre-Easy Listening](https://open.spotify.com/playlist/0BOX
      | genre:"funk" | genre:"disco" | genre:"new jack swing" | genre:"soul blues"
      | genre:"pop soul" | genre:"afro soul" | genre:"afro r&b" | genre:"afrobeat"
      | genre:"classic blues" | genre:"contemporary r&b" | genre:"doo-wop"
-     | genre:"modern blues" | genre:"post-disco" | genre:"afrobeats")
+     | genre:"modern blues" | genre:"post-disco" | genre:"afrobeats"
+     | (genre:"NONE" &
+       (artist:"Agnes Obel" | artist:"Aimee Mann" | artist:"Amy Winehouse" | artist:"Ane Brun"
+        | artist:"Arlo Parks" | artist:"Ásgeir" | artist:"Beatrix" | artist:"Birdy"
+        | artist:"Celeste" | artist:"Chaka Khan" | artist:"Corinne Bailey Rae" | artist:"Dido"
+        | artist:"Dionne Warwick" | artist:"Duffy" | artist:"Dusty Springfield"
+        | artist:"Eva Cassidy" | artist:"Feist" | artist:"Hozier" | artist:"James Morrison"
+        | artist:"Joan As Police Woman" | artist:"Jonathan Jeremiah" | artist:"Kali Uchis"
+        | artist:"Kathryn Joseph" | artist:"Katie Melua" | artist:"Kings of Convenience"
+        | artist:"Kwabs" | artist:"Leona Naess" | artist:"Lisa Hannigan"
+        | artist:"London Grammar" | artist:"Lucinda Chua" | artist:"Lucy Spraggan"
+        | artist:"Patrick Watson" | artist:"Rag'n'Bone Man" | artist:"Ray LaMontagne"
+        | artist:"Sade" | artist:"Seal" | artist:"serpentwithfeet" | artist:"Tammy Adams"
+        | artist:"The Breath" | artist:"This Is The Kit" | artist:"Villagers")))
 
 ### Eletronica
 
@@ -133,7 +165,12 @@ Manual override · [genre-Eletronica](https://open.spotify.com/playlist/0VjAGIoV
      | genre:"latin house" | genre:"minimal techno" | genre:"moombahton"
      | genre:"new rave" | genre:"organic house" | genre:"psytrance"
      | genre:"stutter house" | genre:"tribal house" | genre:"uk funky"
-     | artist:"Röyksopp")
+     | artist:"Röyksopp"
+     | (genre:"NONE" &
+       (artist:"Gidge" | artist:"Gorillaz" | artist:"Hannah Peel" | artist:"Imogen Heap"
+        | artist:"James Blake" | artist:"Jamie xx" | artist:"Jungle" | artist:"M83"
+        | artist:"Public Service Broadcasting" | artist:"R Plus" | artist:"Robot Koch"
+        | artist:"Thom Yorke")))
 
 ### New Wave & Synthpop
 
@@ -144,7 +181,10 @@ Manual override · [genre-New Wave & Synthpop](https://open.spotify.com/playlist
     (genre:"new wave" | genre:"new romantic" | genre:"permanent wave" | genre:"synthpop"
      | genre:"synthwave" | genre:"darkwave" | genre:"cold wave" | genre:"post-punk"
      | genre:"electroclash" | genre:"electropop" | genre:"neue deutsche welle"
-     | genre:"deathrock" | genre:"ebm" | genre:"industrial" | genre:"italo disco")
+     | genre:"deathrock" | genre:"ebm" | genre:"industrial" | genre:"italo disco"
+     | (genre:"NONE" &
+       (artist:"Blondie" | artist:"BROODS" | artist:"Fine Young Cannibals" | artist:"INXS"
+        | artist:"Nik Kershaw" | artist:"Pretenders" | artist:"The Police" | artist:"YAZ")))
 
 ### Indie and Rock
 
@@ -173,7 +213,20 @@ Manual override · [genre-Indie and Rock](https://open.spotify.com/playlist/0xY8
      | genre:"psychobilly" | genre:"queercore" | genre:"rap rock"
      | genre:"riot grrrl" | genre:"rock and roll" | genre:"rock québécois"
      | genre:"ska punk" | genre:"sludge metal" | genre:"southern rock"
-     | genre:"stoner rock")
+     | genre:"stoner rock"
+     | (genre:"NONE" &
+       (artist:"Aqualung" | artist:"Bastille" | artist:"Bruce Springsteen" | artist:"C Duncan"
+        | artist:"Chris Isaak" | artist:"Coldplay" | artist:"Damon Albarn"
+        | artist:"Deacon Blue" | artist:"Death Cab for Cutie" | artist:"Ed O'Brien"
+        | artist:"Elbow" | artist:"English Teacher" | artist:"Father John Misty"
+        | artist:"Freddie Mercury" | artist:"Garbage" | artist:"Julia Jacklin"
+        | artist:"Karen O" | artist:"Keane" | artist:"Kings of Leon" | artist:"Lowly"
+        | artist:"mary in the junkyard" | artist:"Not For Radio" | artist:"Palace Winter"
+        | artist:"Paul McCartney" | artist:"Phoebe Bridgers" | artist:"Scouting For Girls"
+        | artist:"Sinéad O'Connor" | artist:"Snow Patrol" | artist:"Suki Waterhouse"
+        | artist:"Tessa Rose Jackson" | artist:"The 88" | artist:"The Dandy Warhols"
+        | artist:"The Favors" | artist:"The Fratellis" | artist:"The Magnetic North"
+        | artist:"White Rabbits" | artist:"Wings")))
 
 ### Pop
 
@@ -189,4 +242,12 @@ Manual override · [genre-Pop](https://open.spotify.com/playlist/2yFl852A5rDfqPu
      | genre:"bubblegum pop" | genre:"chanson" | genre:"dansktop" | genre:"finnish pop"
      | genre:"flamenco pop" | genre:"french indie pop" | genre:"iskelmä"
      | genre:"moroccan pop" | genre:"pop québécoise" | genre:"retro pop"
-     | genre:"schlager" | genre:"schlagerparty" | genre:"variété française")
+     | genre:"schlager" | genre:"schlagerparty" | genre:"variété française"
+     | (genre:"NONE" &
+       (artist:"ABBA" | artist:"Billie Eilish" | artist:"Cyndi Lauper"
+        | artist:"Ellie Goulding" | artist:"Elton John" | artist:"FINNEAS"
+        | artist:"George Michael" | artist:"Harry Styles" | artist:"Jessie Buckley"
+        | artist:"Lana Del Rey" | artist:"Lily Allen" | artist:"Lorde" | artist:"Madonna"
+        | artist:"Michael Jackson" | artist:"Nancy Sinatra" | artist:"Neneh Cherry"
+        | artist:"Olivia Newton-John" | artist:"Paul Young" | artist:"Pharrell Williams"
+        | artist:"Robbie Williams" | artist:"Sia" | artist:"Tina Turner" | artist:"Tom Odell")))

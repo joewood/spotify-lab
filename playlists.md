@@ -11,20 +11,41 @@ playlists that should exclude it.
 
 ### Genreless
 
-The ones Spotify couldn't put a label on. Probably best to hit shuffle.
+Recordings still looking for a home after genre rules and manual picks, excluding Holiday Songs.
 
-    genre:"NONE"
+    library
+    - genre-bucket:"Movies"
+    - genre-bucket:"Guitarra Clasica"
+    - genre-bucket:"Classical Music"
+    - genre-bucket:"Other Instrumental"
+    - genre-bucket:"Jazz & Swing"
+    - genre-bucket:"Easy Listening"
+    - genre-bucket:"Eletronica"
+    - genre-bucket:"New Wave & Synthpop"
+    - genre-bucket:"Indie and Rock"
+    - genre-bucket:"Pop"
     - playlist:"Holiday Songs"
 
 ## Autos
 
 Mood music
 
+### First Wave
+
+New wave, post-punk, synthpop and the original alternative sound of 1977–1992.
+
+    ((genre-bucket:"New Wave & Synthpop" | genre:"college rock" | genre:"gothic rock"
+      | genre:"ska revival" | genre:"2 tone" | artist:"The Specials" | artist:"Madness"
+      | artist:"R.E.M." | artist:"The Smiths" | artist:"The B-52's" | artist:"The Psychedelic Furs")
+     & released >= 1977-01-01 & released < 1993-01-01)
+    - (genre:"grunge" | genre:"britpop" | genre:"synthwave" | genre:"post-punk revival")
+    - playlist:"Holiday Songs"
+
 ### Brit-Pop
 
 From Madchester to jangling guitars, shoegaze and the softer edges of indie pop
 
-    (genre-bucket:"Indie and Rock" & released-after:1990-01-01)
+    (genre-bucket:"Indie and Rock" & released >= 1990-01-01)
     - genre-bucket:"Jazz & Swing"
     - playlist:"Holiday Songs"
 
@@ -67,7 +88,7 @@ Concertos, chamber works, opera and choral music, from early music to living com
 
 The last 13 days of discoveries. Catch them here before they graduate to Recently Added.
 
-    (library & added-after:T-13)
+    (library & added >= T-13)
     - playlist:"Noise"
     - playlist:"Holiday Songs"
 
@@ -75,7 +96,7 @@ The last 13 days of discoveries. Catch them here before they graduate to Recentl
 
 The last six months of discoveries, once they've had their turn on New In Review.
 
-    (library & added-after:T-6M)
+    (library & added >= T-6M)
     - playlist:"New In Review (A)"
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
@@ -86,7 +107,7 @@ The last six months of discoveries, once they've had their turn on New In Review
 
 A rolling year of new releases, all the way from yesterday back to this time last year.
 
-    (library & released-after:T-365)
+    (library & released >= T-365)
     - (genre-bucket:"Guitarra Clasica"
     | genre-bucket:"Classical Music"
     | genre-bucket:"Movies"   )
@@ -96,7 +117,7 @@ A rolling year of new releases, all the way from yesterday back to this time las
 
 The past year's releases after the film scores, classical music and Spanish guitar have gone to their own playlists.
 
-    (library & released-after:T-365)
+    (library & released >= T-365)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -108,7 +129,7 @@ The past year's releases after the film scores, classical music and Spanish guit
 
 The sixties and a few earlier arrivals. A head start on the decade playlists.
 
-    (library & released-before:1970-01-01)
+    (library & released < 1970-01-01)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -118,7 +139,7 @@ The sixties and a few earlier arrivals. A head start on the decade playlists.
 
 The seventies, one record at a time. Plenty of room for a long instrumental break.
 
-    (library & released-after:1970-01-01 & released-before:1980-01-01)
+    (library & released >= 1970-01-01 & released < 1980-01-01)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -128,7 +149,7 @@ The seventies, one record at a time. Plenty of room for a long instrumental brea
 
 The eighties as I remember them, plus the records I wish I'd heard the first time around.
 
-    (library & released-after:1980-01-01 & released-before:1990-01-01)
+    (library & released >= 1980-01-01 & released < 1990-01-01)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -138,7 +159,7 @@ The eighties as I remember them, plus the records I wish I'd heard the first tim
 
 The nineties, when a great mixtape still meant getting the end of side A just right.
 
-    (library & released-after:1990-01-01 & released-before:2000-01-01)
+    (library & released >= 1990-01-01 & released < 2000-01-01)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -148,7 +169,7 @@ The nineties, when a great mixtape still meant getting the end of side A just ri
 
 The first decade of the new millennium, from the CD wallet to the iPod.
 
-    (library & released-after:2000-01-01 & released-before:2010-01-01)
+    (library & released >= 2000-01-01 & released < 2010-01-01)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -158,7 +179,7 @@ The first decade of the new millennium, from the CD wallet to the iPod.
 
 Ten years of favourites from the 2010s. The decade the record collection moved into a pocket.
 
-    (library & released-after:2010-01-01 & released-before:2020-01-01)
+    (library & released >= 2010-01-01 & released < 2020-01-01)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -168,7 +189,7 @@ Ten years of favourites from the 2010s. The decade the record collection moved i
 
 The twenties so far. Still collecting, still changing my mind about the best year.
 
-    (library & released-after:2020-01-01 & released-before:2030-01-01)
+    (library & released >= 2020-01-01 & released < 2030-01-01)
     - genre-bucket:"Guitarra Clasica"
     - genre-bucket:"Classical Music"
     - genre-bucket:"Movies"
@@ -319,7 +340,7 @@ Winter music for strings, voices and orchestra, with a little classical guitar b
 
 New to my December collection in the last 370 days, however old the recording.
 
-    ((playlist:"December Songs" | playlist:"Holiday Songs") & added-after:T-370)
+    ((playlist:"December Songs" | playlist:"Holiday Songs") & added >= T-370)
     - (genre-bucket:"Guitarra Clasica"
     | genre-bucket:"Classical Music"
     | genre-bucket:"Movies"   )
@@ -329,17 +350,16 @@ New to my December collection in the last 370 days, however old the recording.
 
 Recent additions to the holiday songbook, released within the past 600 days.
 
-    ((playlist:"December Songs" | playlist:"Holiday Songs") & released-after:T-600)
+    ((playlist:"December Songs" | playlist:"Holiday Songs") & released >= T-600)
     - (genre-bucket:"Guitarra Clasica"
     | genre-bucket:"Classical Music"
     | genre-bucket:"Movies"   )
-    - playlist:"Noise"
 
 ### December Classics
 
 Christmas and winter favourites released before 1990, with the orchestral selections kept for December Classical.
 
-    ((playlist:"December Songs" | playlist:"Holiday Songs") & released-before:1990-01-01)
+    ((playlist:"December Songs" | playlist:"Holiday Songs") & released < 1990-01-01)
     - (genre-bucket:"Guitarra Clasica"
     | genre-bucket:"Classical Music"
     | genre-bucket:"Movies"   )
@@ -358,9 +378,8 @@ The pop side of December, with the classical pieces and Christmas variations set
 
 The latest two Christmas seasons and a little change. December pop released in the last 740 days.
 
-    ((playlist:"December Songs" | playlist:"Holiday Songs") & released-after:T-740)
+    ((playlist:"December Songs" | playlist:"Holiday Songs") & released >= T-740)
     - (genre-bucket:"Guitarra Clasica"
     | genre-bucket:"Classical Music"
     | genre-bucket:"Movies"   )
-    - playlist:"Noise"
 

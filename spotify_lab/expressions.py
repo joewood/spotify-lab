@@ -23,8 +23,11 @@ def parse_date(value, now=None):
 class Source:
     kind: str
     value: str = ""
+    comparison: str = ""
 
     def __str__(self):
+        if self.comparison:
+            return f"{self.kind} {self.comparison} {self.value}"
         if not self.value:
             return self.kind
         value = json.dumps(self.value, ensure_ascii=False) if self.kind in NAMES else self.value
@@ -33,11 +36,13 @@ class Source:
 
 OPS = {"|": operator.or_, "-": operator.sub, "&": operator.and_}
 PRIORITY = {"|": 1, "-": 2, "&": 3}
-DATES = {"added-after", "released-before", "released-after"}
+COMPARISONS = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}
+LEGACY_DATES = {"added-after": ("added", ">="), "released-before": ("released", "<"),
+                "released-after": ("released", ">=")}
 DURATIONS = {"min-duration_ms", "max-duration_ms"}
 NAMES = {"genre", "artist", "album", "track", "playlist", "genre-bucket"}
 TOKEN = re.compile(
-    r'\s*([()&|-]|genre-bucket|added-after|released-before|released-after|'
+    r'\s*([()&|-]|[<>]=?|genre-bucket|added-after|released-before|released-after|'
     r'min-duration_ms|max-duration_ms|[a-z]+|"(?:[^"\\]|\\.)*"|:|T-\d+M?|\d{4}-\d\d-\d\d|\d+)'
 )
 
@@ -69,15 +74,22 @@ def parse_expression(text):
                 raise ValueError("Expected closing parenthesis")
         elif kind in {"library", "assigned", "manual", "video"}:
             node = Source(kind)
-        elif kind in NAMES | DATES | DURATIONS:
+        elif kind in {"added", "released"} or kind in LEGACY_DATES:
+            comparison = pop()
+            if kind in LEGACY_DATES and comparison == ":":
+                kind, comparison = LEGACY_DATES[kind]
+            elif kind in LEGACY_DATES or comparison not in COMPARISONS:
+                raise ValueError(f"Invalid date comparison for {kind}")
+            value = pop()
+            parse_date(value)
+            node = Source(kind, value, comparison)
+        elif kind in NAMES | DURATIONS:
             if pop() != ":":
                 raise ValueError(f"Expected ':' after {kind}")
             value = pop()
             if kind in NAMES:
                 if not value.startswith('"') or not (value := json.loads(value)).strip():
                     raise ValueError(f"{kind} requires a quoted name")
-            elif kind in DATES:
-                parse_date(value)
             elif not value.isdigit():
                 raise ValueError("Expected duration in milliseconds")
             node = Source(kind, value)
@@ -138,13 +150,14 @@ class LibrarySets:
             mask = frame.artist.eq(value) | frame.artist_1.eq(value)
         elif kind in {"album", "track"}:
             mask = frame["album" if kind == "album" else "name"].eq(value)
-        elif kind in DATES:
+        elif kind in {"added", "released"}:
             date = parse_date(value, self.now)
-            if kind == "added-after":
-                mask = like_dates(frame) >= pd.Timestamp(date, tz="UTC")
+            if kind == "added":
+                dates = like_dates(frame)
+                date = pd.Timestamp(date, tz="UTC")
             else:
                 dates = frame.get("recording_date", frame.release_date)
-                mask = dates < date if kind == "released-before" else dates >= date
+            mask = COMPARISONS[ref.comparison](dates, date)
         elif kind in DURATIONS:
             mask = frame.duration_ms >= int(value) if kind.startswith("min") else frame.duration_ms <= int(value)
         else:
@@ -153,11 +166,34 @@ class LibrarySets:
         return self.cache[ref]
 
 
-def run_expressions(spot, commands, read_video_tracks, explain=None):
+def run_expressions(spot, commands, read_video_tracks, explain=None, *, classify=False):
     """Compute the whole selected graph before syncing any Spotify playlist."""
+    from .genre_discovery import classify_genreless
     from .batch import target
 
     sets = LibrarySets(spot)
+    results = _compute(sets, commands, read_video_tracks, explain)
+    if explain:
+        return
+    if classify and classify_genreless(sets, commands):
+        results = _compute(sets, commands, read_video_tracks, explain)
+    outputs = []
+    for cmd, rows, videos in results:
+        if cmd.bucket:
+            spot._client.save_bucket(cmd.name, rows)
+            print(f"Stored {cmd.name}: {len(sets.cache[target(cmd)])} recordings")
+        elif cmd.publish:
+            outputs.append((cmd, rows, videos))
+    for i, (cmd, rows, videos) in enumerate(outputs, 1):
+        print(f"[{i}/{len(outputs)}] Updating playlist {cmd.name}...", flush=True)
+        spot._client.update_playlist(lib=spot._lib, playlist_name=target(cmd).value,
+            new_tracks_df=rows, video_uris=videos, description=cmd.description)
+
+
+def _compute(sets, commands, read_video_tracks, explain):
+    from .batch import target
+
+    spot = sets.spot
     outputs = []
     for cmd in commands:
         assigned = Source("assigned")
@@ -193,14 +229,5 @@ def run_expressions(spot, commands, read_video_tracks, explain=None):
         sets.cache[target(cmd)] = selected
         if trace:
             print(f"{cmd.name}: {len(selected)} recordings")
-        if explain:
-            continue
-        if cmd.bucket:
-            spot._client.save_bucket(cmd.name, rows)
-            print(f"Stored {cmd.name}: {len(selected)} recordings")
-        elif cmd.publish:
-            outputs.append((cmd, rows, videos))
-    for i, (cmd, rows, videos) in enumerate(outputs, 1):
-        print(f"[{i}/{len(outputs)}] Updating playlist {cmd.name}...", flush=True)
-        spot._client.update_playlist(lib=spot._lib, playlist_name=target(cmd).value,
-            new_tracks_df=rows, video_uris=videos, description=cmd.description)
+        outputs.append((cmd, rows, videos))
+    return outputs

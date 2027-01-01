@@ -43,11 +43,19 @@ class ExpressionTests(TestCase):
     def test_quoted_names_and_dates(self):
         tree = parse_expression(r'playlist:"A (A) & B | \"C\" - D" & added-after: T-6M')
         self.assertEqual(dependencies(tree), {
-            Source("playlist", 'A (A) & B | "C" - D'), Source("added-after", "T-6M")})
+            Source("playlist", 'A (A) & B | "C" - D'), parse_expression("added >= T-6M")})
+
+    def test_date_aliases(self):
+        for old, new in [("released-after:T-365", "released >= T-365"),
+                         ("released-before:1990-01-01", "released < 1990-01-01"),
+                         ("added-after:T-13", "added >= T-13")]:
+            self.assertEqual(parse_expression(old), parse_expression(new))
+            self.assertEqual(str(parse_expression(new)), new)
 
     def test_malformed_expressions(self):
         for text in ["", "library |", "(library", "album:unquoted", "bad:1", "library library",
-                     "added-after:2025-02-30", "genre:" + '""', "library + video", "__import__('os')"]:
+                     "added >= 2025-02-30", "released:T-1", "added >> T-5",
+                     "genre:" + '""', "library + video", "__import__('os')"]:
             with self.subTest(text=text), self.assertRaises(ValueError):
                 parse_expression(text)
 

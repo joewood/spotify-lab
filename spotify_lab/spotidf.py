@@ -804,6 +804,25 @@ class SpotifyClient:
             None,
         )
 
+    def unchanged_playlist_ids(self, names):
+        """Require unique, unchanged source snapshots before appending overrides."""
+        def snapshots(items):
+            return sorted((p["name"], p["id"], p["snapshot_id"])
+                          for p in items if p["name"] in names)
+
+        before = snapshots(self._playlists_cache)
+        after = snapshots(self.fetch_playlists())
+        if before != after or len(after) != len(names) or {p[0] for p in after} != names:
+            return {}
+        return {name: pid for name, pid, _ in after}
+
+    def append_override(self, name, playlist_id, uri):
+        if not name.startswith("genre-"):
+            raise ValueError(f"Not a genre override: {name}")
+        playable = self._preferred.get(uri) or uri
+        self._add_tracks(playlist_id, [playable])
+        self._batch_members[name].update((uri, playable))
+
     def fetch_playlist_track_uris(
         self, playlist_name: str, dirty_cache=False
     ) -> set[str]:

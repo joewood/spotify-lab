@@ -537,7 +537,7 @@ def main(argv=None):
             if args.maintain:
                 spot.maintain()
             spot.start_batch(date_budget=12 if args.maintain else 0)
-            run_expressions(spot, commands, read_video_tracks)
+            run_expressions(spot, commands, read_video_tracks, classify=args.maintain)
             print(f"Completed {summary}")
 
     elif args.subcommand == "show_track_info":

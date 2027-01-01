@@ -12,29 +12,44 @@ from .recordings import MAX_DURATION_GAP_MS, recording_title
 
 
 class Lookup:
-    def __init__(self, root):
-        self.folder = root / "musicbrainz"
+    next_request = 0
+
+    def __init__(self, root, *, genres=False):
+        self.genres = genres
+        self.folder = root / ("musicbrainz-genres" if genres else "musicbrainz")
         self.folder.mkdir(exist_ok=True)
-        self.next_request = 0
         self.error = None
 
     def __call__(self, code):
         if not isinstance(code, str) or not re.fullmatch("[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", code):
             return []
+        include = "artists+genres" if self.genres else "work-rels+recording-rels"
+        return self._fetch(code, f"isrc/{code}?inc={include}", "recordings")
+
+    def artist_genres(self, mbid):
+        if not isinstance(mbid, str) or not re.fullmatch(
+            r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", mbid
+        ):
+            return []
+        return self._fetch(mbid, f"artist/{mbid}?inc=genres", "genres")
+
+    def _fetch(self, code, query, field):
         path = self.folder / (code + ".json")
         if path.exists() and time.time() - path.stat().st_mtime < 30 * 86400:
             return json.loads(path.read_text(encoding="utf8"))
         if self.error:
             return []
         request = Request(
-            f"https://musicbrainz.org/ws/2/isrc/{code}?inc=work-rels+recording-rels&fmt=json",
+            f"https://musicbrainz.org/ws/2/{query}&fmt=json",
             headers={"User-Agent": "SpotifyLab/0.1.0 (personal music library manager)"},
         )
         time.sleep(max(0, self.next_request - time.monotonic()))
-        self.next_request = time.monotonic() + 1.1
+        Lookup.next_request = time.monotonic() + 1.1
         try:
             with urlopen(request, timeout=12) as response:
-                rows = json.load(response)["recordings"]
+                rows = json.load(response)[field]
+                if not isinstance(rows, list):
+                    raise ValueError("Unexpected MusicBrainz response")
         except HTTPError as exc:
             if exc.code != 404:
                 self.error = str(exc)

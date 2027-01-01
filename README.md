@@ -102,7 +102,7 @@ computes each selection before the rules that consume it.
 | **Recently Added** | Likes from the last six calendar months, excluding New In Review and the separately curated **Classical** playlist. Both discovery lists exclude Noise and Holiday Songs. |
 | **Good Year** | Music released in the last 365 days, whenever you liked it. |
 | **New Mix Takes** | The same release window after taking out Movies, Guitarra Clasica and Classical Music. |
-| **Genreless** | Tracks with no genre tags in the available artist and album metadata. A place to find music the genre rules miss. |
+| **Genreless** | Liked recordings outside all ten genre buckets after manual assignments, excluding Holiday Songs. Add a recording to a linked `genre-` playlist to classify it. |
 
 ### Genres, decades and artists
 
@@ -126,15 +126,32 @@ or `library - genre-bucket:"Movies"` to filter film music out. You can mix these
 references with actual Spotify playlist names. A bucket can use another
 bucket, so Movies takes precedence over automatic Classical Music matches.
 
-The linked **genre-** playlists are manual inputs. Adding a liked song to
+The linked **genre-** playlists take priority. Adding a liked song to
 one or more of them replaces its automatic bucket assignments. Removing the
 last assignment restores tag matching. The Genres group applies this policy
 automatically. Both automatic and manual selections include holiday music.
 Subtract `playlist:"Holiday Songs"` in individual playlist expressions to keep
 it out of everyday mixes.
 
-**1960s** through **2020s** use the same dates as `released-after` and
-`released-before`. The first bucket includes everything before 1970. All seven
+### Gradual Genreless cleanup
+
+When maintenance includes Genreless, it checks up to five playable recordings
+per run against [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API).
+It sends the ISRC and, when needed, a MusicBrainz artist ID. A unique recording
+must match the title, primary artist and duration within five seconds. When
+a solo recording has no genres, artist genres need at least two votes.
+
+Only a single matching bucket under the current rules qualifies. Maintenance
+adds the track to that existing **genre-** playlist and recalculates the
+selections before syncing. It never removes override entries. To correct a
+choice, remove it from that playlist and put it in the desired one.
+The local `musicbrainz-genres/added.txt` history prevents adding the same
+ISRC again on that machine. Other lookups rotate after 30 days, with
+unchecked recordings first. An outage pauses the lookups without blocking
+the playlist sync. Ordinary `batch`, reports and previews skip this step.
+
+**1960s** through **2020s** use the same dates as `released >=` and
+`released <`. The first bucket includes everything before 1970. All seven
 exclude Movies, Guitarra Clasica and Classical Music.
 
 For tracks or albums marked as remasters, both filters prefer an earlier
@@ -203,7 +220,7 @@ Here is the current Recently Added rule in [playlists.md](playlists.md).
 
 The last six months of discoveries, once they've had their turn on New In Review.
 
-    (library & added-after:T-6M)
+    (library & added >= T-6M)
     - playlist:"New In Review (A)"
     - playlist:"Classical"
     - playlist:"Noise"
@@ -230,8 +247,8 @@ artist:"David Bowie") - playlist:"Noise"` excludes Noise from both artists.
 | `genre-bucket:"Jazz & Swing"` | A local bucket defined in genre.yaml |
 | `genre:"jazz"`, `genre:"NONE"` | Merged genre tags or missing tags |
 | `artist:"Sade"`, `album:"Avalon"`, `track:"Magic"` | Exact artist, album or title matches |
-| `added-after:T-6M` | First known like on or after the cutoff |
-| `released-after:T-365`, `released-before:1990-01-01` | Inclusive lower or exclusive upper release date |
+| `added >= T-6M` | First known like on or after the cutoff |
+| `released >= T-365`, `released < 1990-01-01` | Recording release date. Both date fields accept `<`, `<=`, `>` and `>=` |
 | `min-duration_ms:60000`, `max-duration_ms:300000` | Inclusive duration bounds |
 | `video` | Confirmed listings in the local video file |
 
