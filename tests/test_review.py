@@ -15,7 +15,7 @@ class ReviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "genres").mkdir()
-            plan = root / "genre.yaml"
+            plan = root / "genre-buckets.yaml"
             plan.write_text(" - name: Jazz\n   group: Genres\n   expression: 'genre:\"jazz\"'\n")
             data = pd.DataFrame([
                 {"track_uri": str(i), "original_uri": None, "isrc": str(i), "artist": "Artist",

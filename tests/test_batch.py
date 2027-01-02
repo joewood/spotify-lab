@@ -49,8 +49,8 @@ def library():
 class BatchTests(unittest.TestCase):
     def test_committed_plan(self):
         jobs = compile_sources(Path("playlists.md"))
-        buckets = yaml.safe_load(Path("genre.yaml").read_text(encoding="utf-8"))
-        playlists = yaml.safe_load(Path("playlist.yaml").read_text(encoding="utf-8"))
+        buckets = yaml.safe_load(Path("genre-buckets.yaml").read_text(encoding="utf-8"))
+        playlists = yaml.safe_load(Path("playlists.yaml").read_text(encoding="utf-8"))
         self.assertEqual([j for j in jobs if j["group"] == "Genres"], buckets)
         self.assertEqual([j for j in jobs if j["group"] != "Genres"], playlists)
         self.assertTrue(all(j["override"] == "genre-" + j["name"] for j in buckets))
@@ -63,7 +63,7 @@ class BatchTests(unittest.TestCase):
             folder = Path(temp)
             source = folder / "genre-buckets.md"
             source.write_text('## Genres\n### Jazz\n    genre:"jazz"\n')
-            output = folder / "playlist.yaml"
+            output = folder / "playlists.yaml"
             output.write_text("reviewed")
             with patch(
                 "sys.argv",
@@ -79,7 +79,7 @@ class BatchTests(unittest.TestCase):
                 main()
             self.assertEqual(output.read_text(), "reviewed")
             self.assertEqual(
-                yaml.safe_load((folder / "genre.yaml").read_text())[0]["name"], "Jazz"
+                yaml.safe_load((folder / "genre-buckets.yaml").read_text())[0]["name"], "Jazz"
             )
 
     def test_local_bucket_override_and_consumer(self):
@@ -95,11 +95,11 @@ class BatchTests(unittest.TestCase):
         client._spotify = Mock()
         with TemporaryDirectory() as temp:
             client._cache_dir = Path(temp)
-            plan = Path(temp) / "playlist.yaml"
+            plan = Path(temp) / "playlists.yaml"
             plan.write_text(
                 '- name: One\n  group: Mixes\n  expression: \'genre-bucket:"Jazz" - genre-bucket:"Rock"\'\n'
             )
-            plan.with_name("genre.yaml").write_text(
+            plan.with_name("genre-buckets.yaml").write_text(
                 "- name: Rock\n  group: Genres\n  expression: 'genre:\"rock\"'\n"
                 "- name: Jazz\n  group: Genres\n  override: genre-Jazz\n  expression: 'genre:\"jazz\"'\n"
             )

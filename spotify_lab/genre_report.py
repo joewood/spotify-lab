@@ -65,7 +65,7 @@ def report(root, plan, suggestions):
     lines = [
         "# Spotify genre coverage",
         "",
-        f"Library snapshot {stamp:%Y-%m-%d %H:%M UTC}. Compared {len(buckets)} local buckets with genre.yaml.",
+        f"Library snapshot {stamp:%Y-%m-%d %H:%M UTC}. Compared {len(buckets)} local buckets with genre-buckets.yaml.",
         *warnings,
         "",
         "## Agent brief",
@@ -141,5 +141,5 @@ def report(root, plan, suggestions):
 def main():
     suggestions = yaml.safe_load(Path("genre-suggestions.yaml").read_text(encoding="utf8"))
     output = Path("genre-report.md")
-    output.write_text(report(Path(CONFIG_ROOT), Path("genre.yaml"), suggestions), encoding="utf8")
+    output.write_text(report(Path(CONFIG_ROOT), Path("genre-buckets.yaml"), suggestions), encoding="utf8")
     print(f"Saved {output}")

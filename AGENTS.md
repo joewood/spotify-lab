@@ -48,7 +48,7 @@ Keep daily maintenance independent of the review.
 
 ## Changing the rules
 
-Use `generate` offline to compile playlists.md into playlist.yaml and genre-buckets.md into genre.yaml. The live commands
+Use `generate` offline to compile playlists.md into playlists.yaml and genre-buckets.md into genre-buckets.yaml. The live commands
 consume the reviewed YAML without regenerating it. Never run live commands
 while descriptions are awaiting review. Write the optional Spotify description
 as the first paragraph under each playlist heading, before its indented expression.
@@ -72,7 +72,7 @@ unchanged. When asked to edit and sync, validate first and run batch once.
 - Genres automatically replace tag matches with linked manual assignments.
   Keep the Manual override link. Allow holiday tracks in buckets and exclude them in playlist expressions where appropriate.
   Omit the assigned and manual clauses from expressions.
-  Build only local buckets with batch --yaml genre.yaml --cached.
+  Build only local buckets with batch --yaml genre-buckets.yaml --cached.
 - Use dates YYYY-MM-DD, T-N or T-NM. Lower bounds are inclusive, upper release
   dates exclusive. See README.md for set sources and sort/limit directives.
 - Keep delta sync. New tracks go at the top. Unchanged entries keep their dates. Promoted listings receive a new playlist date.
@@ -84,11 +84,11 @@ unchanged. When asked to edit and sync, validate first and run batch once.
 
 ```sh
 uv run --locked spotify-lab generate
-uv run --locked spotify-lab batch --yaml playlist.yaml --compile-only
+uv run --locked spotify-lab batch --yaml playlists.yaml --compile-only
 uv run --locked python -m unittest
 ```
 
-Check the generated diff and counts. The plan has 10 local buckets, 30 main and eight
+Check the generated diff and counts. The plan has 10 local buckets, 35 main and seven
 holiday targets. Adding or removing targets intentionally changes that count.
 Removing a rule stops managing its Spotify playlist. It does not delete it.
 

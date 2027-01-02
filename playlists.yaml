@@ -37,6 +37,7 @@
   description: Quiet grooves for coffee, cooking and long conversations over dinner
   expression: |-
     genre-bucket:"Easy Listening"
+    - instrumentalness > 0.82
     - genre-bucket:"Other Instrumental"
     - genre-bucket:"Eletronica"
     - genre-bucket:"Classical Music"
@@ -45,7 +46,15 @@
 - name: New Dinner Party
   group: Autos
   description: The same quiet grooves for coffee, cooking and dinner, from the past five years.
-  expression: (playlist:"Dinner Party (A)" & released-after:T-60M)
+  expression: (playlist:"Dinner Party (A)" & released >= T-60M)
+- name: Instrumentals
+  group: Autos
+  description: Instrumental favourites beyond the classical collection.
+  expression: |-
+    (genre-bucket:"Other Instrumental" | instrumentalness > 0.8)
+    - genre-bucket:"Classical Music"
+    - genre-bucket:"Movies"
+    - playlist:"Holiday Songs"
 - name: Bubble Grunge
   group: Autos
   description: Wolf Alice, Wet Leg, English Teacher, CMAT, The Last Dinner Party and Suki Waterhouse. Guitars with a wicked sense of humour.

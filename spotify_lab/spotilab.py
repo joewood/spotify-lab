@@ -75,7 +75,7 @@ class Spotilab:
             ):
                 raise RuntimeError("Spotify library did not match verified cleanup")
 
-    def start_batch(self, *, date_budget=0):
+    def start_batch(self, *, date_budget=0, commands=(), cache_only=True):
         from .recordings import resolve
         from .release_dates import release_dates
 
@@ -87,6 +87,12 @@ class Spotilab:
         )
         self._client.begin_batch(choices, self._index)
         self._lib = self._lib.copy()
+        if any(ref.kind == "instrumentalness" for cmd in commands for ref in cmd.refs):
+            ids = self._lib.track_id
+            features = self._client._get_features(set(ids.dropna()), cache_only)
+            scores = features.set_index("track_id").instrumentalness
+            self._lib["instrumentalness"] = pd.to_numeric(ids.map(scores), errors="coerce")
+            print(f"Instrumentalness available for {self._lib.instrumentalness.count()}/{len(ids)} tracks")
         if {"release_date", "name", "album", "isrc"} <= set(self._lib):
             self._lib["recording_date"] = release_dates(
                 self._lib, self._client.cache_dir, budget=date_budget

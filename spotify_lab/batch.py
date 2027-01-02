@@ -168,12 +168,12 @@ def read_plan(path):
     jobs = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     if not isinstance(jobs, list):
         raise TypeError(f"Expected a list of rules in {path}")
-    if path.name == "genre.yaml" and any(
+    if path.name == "genre-buckets.yaml" and any(
         not isinstance(job, dict) or job.get("group") != "Genres" for job in jobs
     ):
-        raise ValueError("genre.yaml can only contain local Genres rules")
-    source = path.with_name("genre.yaml")
-    if path.name == "playlist.yaml" and source.exists():
+        raise ValueError("genre-buckets.yaml can only contain local Genres rules")
+    source = path.with_name("genre-buckets.yaml")
+    if path.name == "playlists.yaml" and source.exists():
         return read_plan(source) + jobs
     return jobs
 
@@ -199,20 +199,20 @@ def load_plan(args, parser):
     if not args.compile_only and not args.yaml:
         if args.source:
             parser.error("Use generate --source first, then run the reviewed YAML")
-        args.yaml = Path("playlist.yaml")
+        args.yaml = Path("playlists.yaml")
     if args.yaml:
         jobs = read_plan(args.yaml)
     else:
         source = args.source or Path("playlists.md")
         jobs = compile_sources(source)
-        if source.name == "genre-buckets.md" and args.output.name == "playlist.yaml":
-            args.output = args.output.with_name("genre.yaml")
+        if source.name == "genre-buckets.md" and args.output.name == "playlists.yaml":
+            args.output = args.output.with_name("genre-buckets.yaml")
     commands = validate(jobs, parser)
     if not args.yaml:
         buckets = [job for job in jobs if job["group"] == "Genres"]
         playlists = [job for job in jobs if job["group"] != "Genres"]
-        if args.output.name == "playlist.yaml":
-            write_plan(args.output.with_name("genre.yaml"), buckets)
+        if args.output.name == "playlists.yaml":
+            write_plan(args.output.with_name("genre-buckets.yaml"), buckets)
             write_plan(args.output, playlists)
         else:
             write_plan(args.output, jobs)

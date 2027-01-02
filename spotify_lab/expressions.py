@@ -43,7 +43,7 @@ DURATIONS = {"min-duration_ms", "max-duration_ms"}
 NAMES = {"genre", "artist", "album", "track", "playlist", "genre-bucket"}
 TOKEN = re.compile(
     r'\s*([()&|-]|[<>]=?|genre-bucket|added-after|released-before|released-after|'
-    r'min-duration_ms|max-duration_ms|[a-z]+|"(?:[^"\\]|\\.)*"|:|T-\d+M?|\d{4}-\d\d-\d\d|\d+)'
+    r'min-duration_ms|max-duration_ms|[a-z]+|"(?:[^"\\]|\\.)*"|:|T-\d+M?|\d{4}-\d\d-\d\d|\d+(?:\.\d+)?)'
 )
 
 
@@ -74,6 +74,11 @@ def parse_expression(text):
                 raise ValueError("Expected closing parenthesis")
         elif kind in {"library", "assigned", "manual", "video"}:
             node = Source(kind)
+        elif kind == "instrumentalness":
+            comparison, value = pop(), pop()
+            if comparison not in COMPARISONS or not re.fullmatch(r"0(?:\.\d+)?|1(?:\.0+)?", value):
+                raise ValueError("Expected instrumentalness comparison with a score from 0 to 1")
+            node = Source(kind, value, comparison)
         elif kind in {"added", "released"} or kind in LEGACY_DATES:
             comparison = pop()
             if kind in LEGACY_DATES and comparison == ":":
@@ -158,6 +163,8 @@ class LibrarySets:
             else:
                 dates = frame.get("recording_date", frame.release_date)
             mask = COMPARISONS[ref.comparison](dates, date)
+        elif kind == "instrumentalness":
+            mask = COMPARISONS[ref.comparison](frame.instrumentalness, float(value))
         elif kind in DURATIONS:
             mask = frame.duration_ms >= int(value) if kind.startswith("min") else frame.duration_ms <= int(value)
         else:

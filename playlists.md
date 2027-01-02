@@ -54,6 +54,7 @@ From Madchester to jangling guitars, shoegaze and the softer edges of indie pop
 Quiet grooves for coffee, cooking and long conversations over dinner
 
     genre-bucket:"Easy Listening"
+    - instrumentalness > 0.82
     - genre-bucket:"Other Instrumental"
     - genre-bucket:"Eletronica"
     - genre-bucket:"Classical Music"
@@ -64,7 +65,16 @@ Quiet grooves for coffee, cooking and long conversations over dinner
 
 The same quiet grooves for coffee, cooking and dinner, from the past five years.
 
-    (playlist:"Dinner Party (A)" & released-after:T-60M)
+    (playlist:"Dinner Party (A)" & released >= T-60M)
+
+### Instrumentals
+
+Instrumental favourites beyond the classical collection.
+
+    (genre-bucket:"Other Instrumental" | instrumentalness > 0.8)
+    - genre-bucket:"Classical Music"
+    - genre-bucket:"Movies"
+    - playlist:"Holiday Songs"
 
 ### Bubble Grunge
 

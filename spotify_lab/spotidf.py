@@ -540,57 +540,49 @@ class SpotifyClient:
                 df = pd.concat([df, new_albums_df], ignore_index=True)
         df.to_parquet(cache_file_path)
         return df
+    def _get_features(self, ids: set[str], cache_only: bool):
+        """Keep successful feature lookups across refreshes, including partial runs."""
+        path = self.cache_dir / "features.parquet"
+        cached = pd.read_parquet(path) if path.exists() else pd.DataFrame()
+        if not {"track_id", "instrumentalness"} <= set(cached):
+            cached = pd.DataFrame(columns=["track_id", "instrumentalness"])
+        scores = pd.to_numeric(cached.instrumentalness, errors="coerce")
+        cached = cached.loc[scores.between(0, 1)].drop_duplicates("track_id", keep="last")
+        missing = sorted(ids - set(cached.track_id))
+        if cache_only or not missing:
+            return cached
 
-    # def _get_features(self, ids: set[str], cache_only: bool):
-    #     """Get the audio features for the tracks in the user's library, fetching what is missing."""
-    #     # Set up the SpotifyOAuth object
-    #     os.makedirs(CONFIG_ROOT, exist_ok=True)
-    #     features_cache_path = f"{CONFIG_ROOT}{os.sep}features.parquet"
-    #     df: pd.DataFrame = pd.DataFrame()
-    #     if os.path.exists(features_cache_path):
-    #         df = pd.read_parquet(features_cache_path)
-    #         if cache_only:
-    #             return df
-    #         # df.drop("release_date", axis=1, inplace=True)
-    #     if not df.empty:
-    #         for id in df["track_id"].to_list():
-    #             if id in ids:
-    #                 ids.remove(id)
-    #     track_ids = list(ids)
-    #     if (len(track_ids)) == 0:
-    #         return df
-    #     print(f"Reading {len(track_ids)} features from Spotify")
-    #     # Get the user's library tracks
-    #     for chunks in [track_ids[i : i + 100] for i in range(0, len(track_ids), 100)]:
-    #         results = self._spotify.audio_features(chunks)
-    #         features_list: List[dict[str, Any]] = []
-    #         if results is None:
-    #             continue
-    #         for item in results:
-    #             if item is None:
-    #                 continue
-    #             feature = {
-    #                 "track_id": item["id"],
-    #                 "loudness": item["loudness"],
-    #                 "tempo": item["tempo"],
-    #                 "danceability": item["danceability"],
-    #                 "energy": item["energy"],
-    #                 "valence": item["valence"],
-    #                 "acousticness": item["acousticness"],
-    #                 "instrumentalness": item["instrumentalness"],
-    #                 "liveness": item["liveness"],
-    #                 "speechiness": item["speechiness"],
-    #                 "time_signature": item["time_signature"],
-    #                 "minor": item["mode"] == 1,
-    #                 "key": item["key"],
-    #                 "valence": item["valence"],
-    #                 "duration_ms": item["duration_ms"],
-    #             }
-    #             features_list.append(feature)
-    #         print(f"\tRead {len(df)}")
-    #         df = pd.concat([df, pd.DataFrame(features_list)])
-    #     df.to_parquet(features_cache_path)
-    #     return df
+        print(f"Requesting Spotify audio features for {len(missing)} tracks")
+        for start in range(0, len(missing), 100):
+            chunk = missing[start:start + 100]
+            try:
+                results = self._spotify.audio_features(chunk)
+            except SpotifyException as exc:
+                if exc.http_status not in {403, 404, 429, 500, 502, 503, 504}:
+                    raise
+                print(f"Audio features unavailable (HTTP {exc.http_status}), using cached scores")
+                break
+            rows = []
+            for item in results or []:
+                if not item or item.get("id") not in chunk:
+                    continue
+                score = item.get("instrumentalness")
+                if type(score) not in (int, float) or not 0 <= score <= 1:
+                    continue
+                row = {k: v for k, v in item.items() if k in {
+                    "loudness", "tempo", "danceability", "energy", "valence",
+                    "acousticness", "instrumentalness", "liveness", "speechiness",
+                    "time_signature", "mode", "key", "duration_ms",
+                }}
+                rows.append(dict(row, track_id=item["id"]))
+            if rows:
+                page = pd.DataFrame(rows).drop_duplicates("track_id")
+                cached = pd.concat([cached, page], ignore_index=True) if len(cached) else page
+                with TemporaryDirectory(dir=self.cache_dir) as folder:
+                    temp = Path(folder) / path.name
+                    cached.to_parquet(temp, index=False)
+                    temp.replace(path)
+        return cached
 
     def _get_artists(self, ids: set[str], cache_only: bool):
         """Get the audio artists for the tracks in the user's library, fetching what is missing."""

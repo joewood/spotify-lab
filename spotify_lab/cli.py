@@ -281,7 +281,7 @@ def main(argv=None):
     )
     generate.set_defaults(subcommand="batch", compile_only=True, yaml=None, group=None)
     generate.add_argument("--source", type=Path, default=Path("playlists.md"))
-    generate.add_argument("--output", type=Path, default=Path("playlist.yaml"))
+    generate.add_argument("--output", type=Path, default=Path("playlists.yaml"))
 
     maintain = subparsers.add_parser(
         "maintain",
@@ -291,7 +291,7 @@ def main(argv=None):
     maintain.set_defaults(
         subcommand="batch", compile_only=False, maintain=True, cached=False
     )
-    maintain.add_argument("--yaml", type=Path, default=Path("playlist.yaml"))
+    maintain.add_argument("--yaml", type=Path, default=Path("playlists.yaml"))
     maintain.add_argument(
         "--full", action="store_true", help="Rebuild the library cache"
     )
@@ -306,7 +306,7 @@ def main(argv=None):
     inputs = batch.add_mutually_exclusive_group()
     inputs.add_argument("--source", type=Path, help="Markdown input for --compile-only")
     inputs.add_argument("--yaml", type=Path, help="Run a previously compiled YAML plan")
-    batch.add_argument("--output", type=Path, default=Path("playlist.yaml"))
+    batch.add_argument("--output", type=Path, default=Path("playlists.yaml"))
     batch.add_argument("--group", help="Run only the named Markdown section")
     batch.add_argument(
         "--maintain",
@@ -357,7 +357,7 @@ def main(argv=None):
         "review", help="Summarize saved music from local caches"
     )
     review.set_defaults(subcommand="review")
-    review.add_argument("--yaml", type=Path, default=Path("playlist.yaml"))
+    review.add_argument("--yaml", type=Path, default=Path("playlists.yaml"))
     review.add_argument(
         "--codex",
         action="store_true",
@@ -378,7 +378,7 @@ def main(argv=None):
             inspect.add_argument(
                 "--mermaid", action="store_true", help="Print a Mermaid flowchart"
             )
-        inspect.add_argument("--yaml", type=Path, default=Path("playlist.yaml"))
+        inspect.add_argument("--yaml", type=Path, default=Path("playlists.yaml"))
         inspect.set_defaults(subcommand=action, group=None, compile_only=True)
 
     subparsers.add_parser(
@@ -511,7 +511,7 @@ def main(argv=None):
         else:
             spot = Spotilab()
             spot.fetch_library(cache_only=True)
-            spot.start_batch(date_budget=12 if args.maintain else 0)
+            spot.start_batch(commands=commands)
             run_expressions(spot, commands, read_video_tracks, args.target)
 
     elif args.subcommand == "batch":
@@ -524,8 +524,8 @@ def main(argv=None):
         print(f"Validated {summary}")
         if args.compile_only and not args.yaml:
             print(f"Generated {args.output} for review")
-            if args.output.name == "playlist.yaml":
-                print(f"Generated {args.output.with_name('genre.yaml')} for review")
+            if args.output.name == "playlists.yaml":
+                print(f"Generated {args.output.with_name('genre-buckets.yaml')} for review")
         if not args.compile_only:
             if args.maintain and args.cached:
                 parser.error("--maintain requires a fresh library")
@@ -536,7 +536,8 @@ def main(argv=None):
                 spot.fetch_library(cache_only=args.cached)
             if args.maintain:
                 spot.maintain()
-            spot.start_batch(date_budget=12 if args.maintain else 0)
+            spot.start_batch(date_budget=12 if args.maintain else 0,
+                             commands=commands, cache_only=args.cached)
             run_expressions(spot, commands, read_video_tracks, classify=args.maintain)
             print(f"Completed {summary}")
 

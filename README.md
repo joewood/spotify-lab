@@ -116,9 +116,9 @@ counts before editing rules. `genre-suggestions.yaml` supplies editorial
 suggestions only and has no effect on maintenance.
 
 [genre-buckets.md](genre-buckets.md) defines local sets of liked
-recordings. Generation writes these rules to [genre.yaml](genre.yaml).
+recordings. Generation writes these rules to [genre-buckets.yaml](genre-buckets.yaml).
 Each batch builds the required buckets and stores their identifiers under
-`~/.spotilab/genres/genre-bucket-<name>.parquet`. Only the selections in [playlist.yaml](playlist.yaml)
+`~/.spotilab/genres/genre-bucket-<name>.parquet`. Only the selections in [playlists.yaml](playlists.yaml)
 become automatic Spotify playlists.
 
 Use `genre-bucket:"Jazz & Swing" | genre-bucket:"Easy Listening"` to take the union of two sets,
@@ -244,13 +244,21 @@ artist:"David Bowie") - playlist:"Noise"` excludes Noise from both artists.
 | `library` | All liked recordings |
 | `playlist:"Classical"` | Membership in a Spotify source |
 | `playlist:"New In Review (A)"` | Result of a generated playlist in this run |
-| `genre-bucket:"Jazz & Swing"` | A local bucket defined in genre.yaml |
+| `genre-bucket:"Jazz & Swing"` | A local bucket defined in genre-buckets.yaml |
 | `genre:"jazz"`, `genre:"NONE"` | Merged genre tags or missing tags |
 | `artist:"Sade"`, `album:"Avalon"`, `track:"Magic"` | Exact artist, album or title matches |
 | `added >= T-6M` | First known like on or after the cutoff |
 | `released >= T-365`, `released < 1990-01-01` | Recording release date. Both date fields accept `<`, `<=`, `>` and `>=` |
 | `min-duration_ms:60000`, `max-duration_ms:300000` | Inclusive duration bounds |
+| `instrumentalness > 0.8` | Spotify's estimate from 0 to 1. Supports `<`, `<=`, `>` and `>=`. Missing scores match no comparison. |
 | `video` | Confirmed listings in the local video file |
+
+When selected rules use `instrumentalness`, maintenance and fresh batches fetch
+missing audio features in groups of up to 100 tracks. Successful pages persist
+in `features.parquet` across refreshes. A Spotify 403 stops feature requests
+for that run. Cached batches and explanations use only saved scores.
+New Dinner Party inherits Dinner Party's instrumentalness exclusion. Instrumentals
+also accepts Other Instrumental picks with missing scores.
 
 Dates accept `YYYY-MM-DD`, `T-13` for days or `T-6M` for calendar months.
 Outside the indented expression, optional bullets `- sort: popularity` or
@@ -271,7 +279,7 @@ uv run --locked spotify-lab graph "Recently Added" --mermaid
 uv run --locked spotify-lab explain "Recently Added"
 ```
 
-**Generate offline** and inspect [playlist.yaml](playlist.yaml) and [genre.yaml](genre.yaml). Regeneration replaces
+**Generate offline** and inspect [playlists.yaml](playlists.yaml) and [genre-buckets.yaml](genre-buckets.yaml). Regeneration replaces
 edits made directly in YAML. Live commands use the saved YAML as reviewed.
 
 ```sh
@@ -284,11 +292,11 @@ including duplicate cleanup and Noise expiry before the same playlist sync.
 
 | Task | Command |
 | --- | --- |
-| Rebuild local buckets from cached likes and current playlist inputs | `uv run --locked spotify-lab batch --yaml genre.yaml --cached` |
+| Rebuild local buckets from cached likes and current playlist inputs | `uv run --locked spotify-lab batch --yaml genre-buckets.yaml --cached` |
 | Sync playlists only | `uv run --locked spotify-lab batch` |
 | Run full maintenance | `uv run --locked spotify-lab maintain` |
 | Sync just the seasonal playlists | `uv run --locked spotify-lab batch --group Holidays` |
-| Validate existing YAML offline | `uv run --locked spotify-lab batch --yaml playlist.yaml --compile-only` |
+| Validate existing YAML offline | `uv run --locked spotify-lab batch --yaml playlists.yaml --compile-only` |
 
 Each run shares a Spotify client and a loaded library. A changed library is
 refreshed after duplicate cleanup for verification. For a scheduled daily run,
